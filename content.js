@@ -4,7 +4,7 @@
   'use strict';
   const TAG = 'wk-fejlcoach';
   const R = globalThis.WKCoachRender;
-  let host = null, shadow = null, shownFor = '', lastKey = '', lastAt = 0, watchTimer = null;
+  let host = null, shadow = null, shownFor = '', sticky = false, lastKey = '', lastAt = 0, watchTimer = null;
 
   const headerChars = () => (document.querySelector('.character-header__characters')?.textContent || '').trim();
 
@@ -17,19 +17,22 @@
     document.body.appendChild(host);
   }
 
-  function hide() {
+  function hide(force) {
+    if (sticky && force !== true) return;
+    sticky = false;
     if (shadow) shadow.innerHTML = '';
     shownFor = '';
     clearInterval(watchTimer);
   }
 
   function show(res) {
-    if (!res || !res.hints || !res.hints.length) return hide();
+    if (!res || !res.hints || !res.hints.length) return;
+    sticky = false;
     ensureHost();
     shadow.innerHTML = '';
     const style = document.createElement('style');
     style.textContent = R.css + `
-      .wrap { width: 380px; max-height: 70vh; overflow: auto; background: #fff; border-radius: 14px;
+      .wrap { width: 420px; max-height: 70vh; overflow: auto; background: #fff; border-radius: 14px;
         box-shadow: 0 12px 40px rgba(15,20,35,.28), 0 0 0 1px rgba(15,20,35,.08); animation: in .18s ease-out; }
       @keyframes in { from { transform: translateY(8px); opacity: 0 } }
       .head { display:flex; align-items:center; justify-content:space-between; padding: 10px 14px 0;
@@ -45,7 +48,7 @@
     head.appendChild(R.el('span', null, 'WK Fejlcoach'));
     const x = R.el('button', null, '✕');
     x.title = 'Luk';
-    x.addEventListener('click', hide);
+    x.addEventListener('click', () => hide(true));
     head.appendChild(x);
     wrap.appendChild(head);
 
@@ -56,12 +59,16 @@
       (order[R.kindOf(a.key)] ?? 5) - (order[R.kindOf(b.key)] ?? 5));
     const list = R.el('div');
     list.style.padding = '4px 0 8px';
-    const addCard = (h) => list.appendChild(R.card(h, { repeat: res.repeats[h.key] }));
-    hints.slice(0, 2).forEach(addCard);
+    const addCard = (h) => list.appendChild(h.guide ? R.guideCard(h, { repeat: res.repeats[h.key] }) : R.card(h, { repeat: res.repeats[h.key] }));
+    // A transitivity mix-up gets the full guide first, and it stays until you close it.
+    const gi = hints.findIndex((h) => h.guide);
+    if (gi > 0) hints.unshift(hints.splice(gi, 1)[0]);
+    hints.slice(0, gi >= 0 ? 1 : 2).forEach(addCard);
     wrap.appendChild(list);
-    if (hints.length > 2) {
-      const more = R.el('button', 'more', `+ ${hints.length - 2} mere`);
-      more.addEventListener('click', () => { hints.slice(2).forEach(addCard); more.remove(); });
+    const shown = gi >= 0 ? 1 : 2;
+    if (hints.length > shown) {
+      const more = R.el('button', 'more', `+ ${hints.length - shown} mere`);
+      more.addEventListener('click', () => { hints.slice(shown).forEach(addCard); more.remove(); });
       wrap.appendChild(more);
     }
     if (res.subjectId != null) {
@@ -78,7 +85,12 @@
       f.appendChild(a);
       wrap.appendChild(f);
     }
+    if (gi >= 0) {
+      const keep = R.el('div', 'foot', 'Bliver stående mens du fortsætter — luk med ✕.');
+      wrap.insertBefore(keep, wrap.children[1]);
+    }
     shadow.appendChild(wrap);
+    sticky = gi >= 0;
 
     // Close when WaniKani moves on to the next item (backup for the 'next' event).
     shownFor = headerChars();
@@ -125,7 +137,7 @@
     head.appendChild(R.el('b', null, 'Husk før du starter'));
     const x = R.el('button', null, '✕');
     x.title = 'Luk';
-    x.addEventListener('click', hide);
+    x.addEventListener('click', () => hide(true));
     head.appendChild(x);
     box.appendChild(head);
     box.appendChild(R.el('div', 'sub', 'Det du fejlede senest. Klik for forklaringen.'));
@@ -147,7 +159,7 @@
     const all = R.el('a', null, 'Åbn oversigten');
     all.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'openOverview' }));
     const later = R.el('a', null, 'Skjul resten af dagen');
-    later.addEventListener('click', () => { chrome.runtime.sendMessage({ type: 'setSettings', settings: { briefingHiddenOn: today() } }); hide(); });
+    later.addEventListener('click', () => { chrome.runtime.sendMessage({ type: 'setSettings', settings: { briefingHiddenOn: today() } }); hide(true); });
     foot.appendChild(all); foot.appendChild(later);
     box.appendChild(foot);
     shadow.appendChild(box);

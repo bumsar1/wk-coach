@@ -43,6 +43,21 @@
   .wkc-k-read .wkc-rule, .wkc-k-onkun .wkc-rule, .wkc-k-irregular .wkc-rule { border-color: #c27a00; }
   .wkc-k-tip .wkc-rule { border-color: #5b39b5; }
   .wkc-note { font-size: 12px; color: #6a7186; margin-top: 6px; }
+  .wkc-guide .wkc-right { margin: 6px 0 10px; padding: 10px 12px; border-radius: 10px; background: #eaf6ee; color: #14532d; }
+  .wkc-guide .wkc-right b { font-size: 18px; }
+  .wkc-guide .wkc-right s { color: #b3261e; }
+  .wkc-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+  .wkc-side { border: 2px solid #e3e6ee; border-radius: 10px; padding: 8px 10px; min-width: 0; }
+  .wkc-side.asked { border-color: #1d4fb8; background: #f4f8ff; }
+  .wkc-side .who { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #6a7186; }
+  .wkc-side.asked .who { color: #1d4fb8; }
+  .wkc-side .big { font: 600 24px/1.25 "Hiragino Mincho ProN", "Hiragino Sans", serif; }
+  .wkc-side .rd { font-family: "Hiragino Sans", sans-serif; }
+  .wkc-side .mn { font-weight: 600; overflow-wrap: anywhere; }
+  .wkc-side .tt { font-size: 12px; margin-top: 4px; }
+  .wkc-side .ex { font: 13px "Hiragino Sans", sans-serif; color: #3a4152; margin-top: 2px; }
+  .wkc-steps { margin: 0 0 4px; padding-left: 18px; font-size: 13px; }
+  .wkc-steps li { margin: 4px 0; }
   .wkc-meta { font-size: 12px; color: #6a7186; margin-top: 6px; }
   `;
 
@@ -123,5 +138,48 @@
     return box;
   }
 
-  root.WKCoachRender = { css, card, conjCard, el, kindOf };
+  /* The transitive/intransitive guide: what is right, both verbs side by side, how to tell. */
+  function guideCard(hint, extra) {
+    const g = hint.guide;
+    extra = extra || {};
+    const box = el('div', 'wkc-card wkc-k-pair wkc-guide');
+    const top = el('div', 'wkc-top');
+    top.appendChild(el('span', 'wkc-label', 'Transitiv / intransitiv'));
+    if (extra.repeat && extra.repeat > 1) top.appendChild(el('span', 'wkc-repeat', `${extra.repeat}. gang`));
+    box.appendChild(top);
+
+    const right = el('div', 'wkc-right');
+    right.appendChild(el('div', null, `Rigtigt svar for ${g.asked.c}:`));
+    right.appendChild(el('b', null, g.right));
+    if (g.answer) {
+      const yours = el('div', null, 'Du skrev: ');
+      yours.appendChild(el('s', null, g.answer));
+      if (g.mixedUp) yours.append(` — det er ${g.other.c}'s ${g.q === 'reading' ? 'læsning' : 'betydning'}.`);
+      right.appendChild(yours);
+    }
+    box.appendChild(right);
+
+    const sides = el('div', 'wkc-sides');
+    for (const x of [g.asked, g.other]) {
+      const d = el('div', 'wkc-side' + (x.asked ? ' asked' : ''));
+      d.appendChild(el('div', 'who', x.asked ? 'Det blev du spurgt om' : 'Partneren'));
+      d.appendChild(el('div', 'big', x.c));
+      d.appendChild(el('div', 'rd', x.r));
+      d.appendChild(el('div', 'mn', x.m));
+      d.appendChild(el('div', 'tt', `${x.t === 'tr' ? 'Transitiv' : 'Intransitiv'} — ${x.who.toLowerCase()} (${x.particle})`));
+      d.appendChild(el('div', 'ex', x.example));
+      sides.appendChild(d);
+    }
+    box.appendChild(sides);
+
+    const steps = el('ol', 'wkc-steps');
+    const add = (t) => steps.appendChild(el('li', null, t));
+    add(`Spørg: gør NOGEN det ved NOGET (を)? → transitiv. Sker det af sig selv (が)? → intransitiv.`);
+    add(`Kig på endelsen: ${g.rule}`);
+    add(g.wkTip);
+    box.appendChild(steps);
+    return box;
+  }
+
+  root.WKCoachRender = { css, card, conjCard, guideCard, el, kindOf };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

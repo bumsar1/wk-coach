@@ -195,6 +195,32 @@
     return 'Ingen fast endelse her — lær parret som par.';
   }
 
+
+  /* A step-by-step "what is right" guide for a transitive/intransitive mix-up.
+   * s = the item you were asked, p = its partner. */
+  function pairGuide(s, p, q, answer, mixedUp) {
+    const ts = transitivity(s), tp = transitivity(p);
+    const intr = ts === 'tr' || tp === 'intr' ? p : s;
+    const tr = intr === s ? p : s;
+    const side = (x, t) => ({
+      c: x.c, r: primaryReading(x), m: primaryMeaning(x), t,
+      who: t === 'tr' ? 'Nogen gør det ved noget' : 'Det sker af sig selv',
+      particle: t === 'tr' ? 'を' : 'が',
+      example: t === 'tr' ? `（何か）を${x.c}` : `（何か）が${x.c}`,
+      asked: x.id === s.id,
+    });
+    const me = side(s, intr === s ? 'intr' : 'tr');
+    return {
+      q, answer: answer || '', mixedUp,
+      right: q === 'reading' ? primaryReading(s) : primaryMeaning(s),
+      asked: me, other: side(p, intr === p ? 'intr' : 'tr'),
+      rule: pairRule(intr, tr),
+      wkTip: me.t === 'tr'
+        ? `${s.c} er transitiv, så WaniKani's betydning er tit "… Something". Svarer du uden "something", kan det ligne partnerens betydning.`
+        : `${s.c} er intransitiv, så WaniKani's betydning er tit "To Be …". Svarer du med "… something", er det partnerens betydning.`,
+    };
+  }
+
   const TRANS_RULE = 'Spørg dig selv: gør NOGEN det ved NOGET (を)? → transitiv (他動詞). Sker det af sig selv (が)? → intransitiv (自動詞). WaniKani skriver ofte "… Something" om den transitive og "To Be …" om den intransitive.';
 
   // ───────────────────────── look-alike kanji ─────────────────────────
@@ -559,7 +585,7 @@
       const o = g.s;
       const said = q === 'reading' ? 'læsningen' : 'betydningen';
       const body = `Du skrev ${said} af ${o.c} (${q === 'reading' ? primaryReading(o) : primaryMeaning(o)}).`;
-      if (partners.some((p) => p.id === o.id)) { add(pairKey('pair', s.id, o.id), { body }); strong = true; continue; }
+      if (partners.some((p) => p.id === o.id)) { add(pairKey('pair', s.id, o.id), { body, guide: pairGuide(s, o, q, answer, true) }); strong = true; continue; }
       const look = lookalikeKanjiPair(s, o, idx);
       if (look) { add(pairKey('look', look[0], look[1]), { body }); strong = true; continue; }
       if (s.t !== 'kanji' && o.t !== 'kanji' && hasKanji(s.c) && hasKana(s.c) && skeleton(s.c) === skeleton(o.c)) {
@@ -583,7 +609,7 @@
 
     // 2. Transitivity pair, even when the answer was something else entirely.
     if (!out.keys.some((k) => k.startsWith('pair:'))) {
-      for (const p of partners.slice(0, 2)) add(pairKey('pair', s.id, p.id), { body: `${s.c} har en makker: ${p.c}. Hold dem adskilt.` });
+      for (const p of partners.slice(0, 2)) add(pairKey('pair', s.id, p.id), { body: `${s.c} har en makker: ${p.c}. Hold dem adskilt.`, guide: pairGuide(s, p, q, answer, false) });
     }
 
     // 3. A kanji that looks like other kanji you know.
