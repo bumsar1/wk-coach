@@ -29,6 +29,8 @@ globalThis.WKC_TEXT = {
   popBriefing: { en: 'List on the front page', da: 'Liste på forsiden' },
   popWkDark: { en: 'Dark wanikani.com', da: 'Mørk wanikani.com' },
   popBreak: { en: 'Review breaks', da: 'Review-pauser' },
+  popCheckUpd: { en: 'Check for update', da: 'Søg efter opdatering' },
+  popUpToDate: { en: 'Newest version ✓ ({v})', da: 'Nyeste version ✓ ({v})' },
   popOpen: { en: 'Open overview', da: 'Åbn oversigt' },
   popNoToken: { en: 'Connect WK Coach to WaniKani first: it needs your API token.', da: 'Forbind WK Coach til WaniKani først: den skal bruge dit API-token.' },
   popConnect: { en: 'Connect', da: 'Forbind' },

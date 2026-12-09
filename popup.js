@@ -94,10 +94,15 @@
     });
   }
 
-  async function loadUpdate() {
-    const u = await send({ type: 'checkUpdate' }).catch(() => null);
+  async function loadUpdate(force) {
+    const u = await send({ type: 'checkUpdate', force: !!force }).catch(() => null);
+    if (force) {
+      const b = $('checkUpd');
+      b.textContent = u && u.available ? T('popCheckUpd') : T('popUpToDate', { v: (u && u.current) || '' });
+    }
     if (!u || !u.available) return;
     $('updVer').textContent = `${u.current} → ${u.latest}`;
+    if (!$('upd').hidden) return; // the button is already set up
     $('upd').hidden = false;
     const h = await send({ type: 'updaterState' });
     // Without the helper the button opens the overview, which explains the one-time setup.
@@ -126,6 +131,7 @@
     loadUpdate();
   }
 
+  $('checkUpd').addEventListener('click', () => { $('checkUpd').textContent = T('syncing'); loadUpdate(true); });
   $('open').addEventListener('click', () => openTab(overviewUrl()));
   $('connect').addEventListener('click', () => openTab(overviewUrl()));
   $('addToggle').addEventListener('click', () => { $('addBox').hidden = !$('addBox').hidden; if (!$('addBox').hidden) $('addToken').focus(); });

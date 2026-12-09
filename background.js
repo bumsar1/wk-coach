@@ -619,13 +619,25 @@ async function playAudio(m) {
 
 // ── Updates: compare with the newest version on GitHub ──
 const UPDATER = 'dk.wkcoach.updater';
+const REPO_API_MANIFEST = 'https://api.github.com/repos/bumsar1/wk-coach/contents/manifest.json?ref=master';
 const REPO_MANIFEST = 'https://raw.githubusercontent.com/bumsar1/wk-coach/master/manifest.json';
 async function checkUpdate(force) {
   const { updateInfo: u } = await store.get('updateInfo');
   const current = chrome.runtime.getManifest().version;
-  if (!force && u && u.current === current && Date.now() - u.at < 6 * 3600e3) return u;
+  if (!force && u && u.current === current && Date.now() - u.at < 15 * 60e3) return u;
   let latest = current;
-  try { latest = (await (await fetch(REPO_MANIFEST + '?t=' + Date.now(), { cache: 'no-store' })).json()).version || current; } catch (e) { /* offline */ }
+  // GitHub's API first: raw.githubusercontent.com can serve a copy that is minutes or more out of date.
+  for (const [url, opts] of [
+    [REPO_API_MANIFEST, { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json' } }],
+    [REPO_MANIFEST + '?t=' + Date.now(), { cache: 'no-store' }],
+  ]) {
+    try {
+      const res = await fetch(url, opts);
+      if (!res.ok) continue;
+      const v = (await res.json()).version;
+      if (v) { latest = v; break; }
+    } catch (e) { /* offline, or the API's hourly limit: try the next */ }
+  }
   const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
   const info = { at: Date.now(), current, latest, available: newer(latest, current) };
   await store.set({ updateInfo: info });
