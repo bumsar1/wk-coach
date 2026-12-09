@@ -154,6 +154,10 @@ details[open] summary { margin-bottom: 4px; }
 .break-opts label.wide, .break-opts .row { grid-column: 1 / -1; }
 .break-opts textarea { font: 14px ui-monospace, Menlo, monospace; padding: 8px 10px; border: 2px solid var(--line); border-radius: 6px; resize: vertical; outline: none; }
 .break-opts textarea:focus { border-color: var(--accent); }
+.break-opts .inline-box { grid-column: 1 / -1; background: var(--soft); border-radius: 6px; padding: 4px 14px; }
+.break-opts .inline-box .check { font-size: 14px; color: var(--ink); flex-direction: row; }
+.break-opts .inline-box p { margin: 0 0 10px 28px; font-weight: 400; }
+.break-opts .inline-box p.ok { color: #3d6000; }
 .break-opts.off { opacity: .45; pointer-events: none; }
 .count.on { background: #f1fadf; color: #3d6000; }
 

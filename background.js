@@ -7,7 +7,7 @@ const MAX_LOG = 5000;
 const SUBJECTS_MAX_AGE = 7 * 24 * 3600e3;
 const STATS_MAX_AGE = 30 * 60e3;
 const DEFAULT_SETTINGS = { showLive: true, minRepeat: 2, briefing: true, preview: true, lang: 'en',
-  breakEnabled: false, breakEvery: 60, breakCount: '5-10', breakMode: 'all', breakSites: '' };
+  breakEnabled: false, breakInline: true, breakEvery: 60, breakCount: '5-10', breakMode: 'all', breakSites: '' };
 
 let indexPromise = null;
 let syncing = null;
@@ -61,7 +61,8 @@ function slim(item) {
     id: item.id, t: item.object, c: d.characters || null, lv: d.level,
     m: [...accepted, ...whitelist],
     pm: ((d.meanings || []).find((m) => m.primary) || {}).meaning || accepted[0] || '',
-    r: (d.readings || []).map((r) => ({ r: r.reading, p: !!r.primary, k: r.type || null })),
+    r: (d.readings || []).map((r) => ({ r: r.reading, p: !!r.primary, k: r.type || null, a: r.accepted_answer !== false })),
+    bl: (d.auxiliary_meanings || []).filter((a) => a.type === 'blacklist').map((a) => a.meaning),
     pos: d.parts_of_speech || [],
     vs: d.visually_similar_subject_ids || [],
     cs: d.component_subject_ids || [],
@@ -77,12 +78,15 @@ async function sync({ force = false } = {}) {
     const user = await wk('/user', token);
     await store.set({ user: { name: user.data.username, level: user.data.level } });
 
+    // Version 2 also keeps accepted readings and blacklisted meanings (for reviews on the break screen).
+    const { subjectsV } = await store.get('subjectsV');
+    if (subjectsV !== 2) force = true;
     if (force || !subjects || !subjectsAt || now - subjectsAt > SUBJECTS_MAX_AGE) {
       const since = subjects && subjectsAt && !force ? '&updated_after=' + new Date(subjectsAt).toISOString() : '';
       const items = await wk('/subjects?types=radical,kanji,vocabulary,kana_vocabulary' + since, token);
       const byId = new Map((since ? subjects : []).map((s) => [s.id, s]));
       for (const it of items) if (!it.data.hidden_at) byId.set(it.id, slim(it)); else byId.delete(it.id);
-      await store.set({ subjects: [...byId.values()], subjectsAt: now });
+      await store.set({ subjects: [...byId.values()], subjectsAt: now, subjectsV: 2 });
       indexPromise = null;
     }
 
@@ -306,6 +310,119 @@ async function syncGateScript() {
   } else if (existing.length) await chrome.scripting.unregisterContentScripts({ ids: ['gate'] });
 }
 
+// ── Reviews right on the break screen ──
+// Sending a review needs a token with the "reviews:create" permission. We find out by
+// posting an empty review: WaniKani answers 422 (invalid) if the token may, 403 if not.
+async function canSubmit(token) {
+  const key = token.slice(-6);
+  const { writeProbe: w } = await store.get('writeProbe');
+  if (w && w.key === key && Date.now() - w.at < 24 * 3600e3) return w.ok;
+  const res = await fetch(API + '/reviews', {
+    method: 'POST', body: '{}',
+    headers: { Authorization: 'Bearer ' + token, 'Wanikani-Revision': '20170710', 'Content-Type': 'application/json' },
+  });
+  const ok = res.status !== 401 && res.status !== 403;
+  await store.set({ writeProbe: { key, ok, at: Date.now() } });
+  return ok;
+}
+
+async function synonyms(token) {
+  const { syn, synAt } = await store.get(['syn', 'synAt']);
+  if (syn && Date.now() - synAt < 6 * 3600e3) return syn;
+  const out = {};
+  for (const x of await wk('/study_materials', token)) if ((x.data.meaning_synonyms || []).length) out[x.data.subject_id] = x.data.meaning_synonyms;
+  await store.set({ syn: out, synAt: Date.now() });
+  return out;
+}
+
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const hasReading = (s) => s.t !== 'radical' && s.t !== 'kana_vocabulary' && (s.r || []).length > 0;
+
+const quizStart = () => locked(async () => {
+  const cfg = await settings();
+  let { gate, token } = await store.get(['gate', 'token']);
+  if (!cfg.breakInline || !gate || !gate.active || !token) return { ok: false };
+  try { if (!(await canSubmit(token))) return { ok: false, reason: 'perm' }; } catch (e) { return { ok: false, reason: 'net' }; }
+  const idx = await loadIndex();
+  if (!gate.quiz) {
+    let list;
+    try { list = await wk('/assignments?immediately_available_for_review=true&hidden=false', token); } catch (e) { return { ok: false, reason: 'net' }; }
+    const pool = shuffle(list.filter((a) => (idx.byId.get(a.data.subject_id) || {}).c));
+    gate.quiz = pool.slice(0, gate.need - gate.done.length).map((a) => ({ a: a.id, s: a.data.subject_id }));
+    // Fewer waiting than we thought (done in another tab meanwhile): ask for what's there.
+    gate.need = gate.done.length + gate.quiz.length;
+    await store.set({ gate });
+  }
+  return {
+    ok: true,
+    items: gate.quiz.map((q) => { const s = idx.byId.get(q.s); return { a: q.a, id: s.id, t: s.t, c: s.c, reading: hasReading(s) }; }),
+  };
+});
+
+const toHira = (s) => String(s || '').replace(/[ァ-ヶ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+const normMeaning = (s) => String(s || '').toLowerCase().replace(/[-_/]/g, ' ').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
+function lev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+// Like WaniKani: short answers must be exact, longer ones may have a small typo.
+const typoOk = (ans, want) => lev(ans, want) <= (want.length <= 3 ? 0 : want.length <= 5 ? 1 : want.length <= 7 ? 2 : 2 + Math.floor(want.length / 7));
+
+async function quizCheck(m) {
+  const idx = await loadIndex();
+  const s = idx.byId.get(m.id);
+  const ans = String(m.answer || '').trim();
+  if (!s || !ans) return { result: 'retry' };
+  let correct = false, expected;
+  if (m.q === 'meaning') {
+    if (/^[぀-ヿー]+$/.test(ans)) return { result: 'retry', msg: L({ en: 'We want the meaning, not the reading.', da: 'Vi vil have betydningen, ikke læsningen.' }) };
+    const { token } = await store.get('token');
+    const syn = await synonyms(token).catch(() => ({}));
+    const a = normMeaning(ans);
+    const black = (s.bl || []).map(normMeaning).includes(a);
+    const wants = [...(s.m || []), ...(syn[s.id] || [])].map(normMeaning);
+    correct = !black && (wants.includes(a) || wants.some((w) => typoOk(a, w)));
+    expected = [s.pm, ...(s.m || []).filter((x) => x !== s.pm).slice(0, 2)].join(', ');
+  } else {
+    const kana = toHira(ans).replace(/n$/, 'ん');
+    if (/[a-z]/i.test(kana)) return { result: 'retry', msg: L({ en: 'Type the reading in kana.', da: 'Skriv læsningen med kana.' }) };
+    const accepted = (s.r || []).filter((r) => (r.a != null ? r.a : true) && (s.t !== 'kanji' || r.p));
+    if (accepted.some((r) => toHira(r.r) === kana)) correct = true;
+    else if (s.t === 'kanji' && (s.r || []).some((r) => toHira(r.r) === kana)) {
+      const kind = (accepted[0] || {}).k === 'onyomi' ? "on'yomi" : "kun'yomi";
+      return { result: 'retry', msg: L({ en: `Right reading, but WaniKani wants the ${kind} here.`, da: `Rigtig læsning, men WaniKani vil have ${kind} her.` }) };
+    }
+    expected = accepted.map((r) => r.r).join('、');
+  }
+  if (correct) return { result: 'correct' };
+  // Wrong: log it like any other mistake, and return the coach's hint.
+  const res = await onAnswer({ subject: { id: s.id, characters: s.c, type: s.t }, questionType: m.q, answer: ans, page: 'break', via: 'break' });
+  const h = (res.hints || [])[0];
+  return { result: 'wrong', expected, hint: h ? { label: h.label, title: h.title, rule: h.rule } : null };
+}
+
+// An item is finished (meaning and reading both right in the end): send it to WaniKani.
+const quizSubmit = (m) => locked(async () => {
+  const { token, gate } = await store.get(['token', 'gate']);
+  const res = await fetch(API + '/reviews', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Wanikani-Revision': '20170710', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ review: { assignment_id: m.a, incorrect_meaning_answers: m.im || 0, incorrect_reading_answers: m.ir || 0 } }),
+  }).catch(() => null);
+  if (!res) return { ok: false, error: L({ en: 'No connection to WaniKani — try again.', da: 'Ingen forbindelse til WaniKani — prøv igen.' }) };
+  if (res.status === 401 || res.status === 403) {
+    await store.set({ writeProbe: { key: token.slice(-6), ok: false, at: Date.now() } });
+    return { ok: false, perm: true };
+  }
+  // 422 = already reviewed somewhere else; it still counts.
+  if (!res.ok && res.status !== 422) return { ok: false, error: L({ en: `WaniKani answered ${res.status}.`, da: `WaniKani svarede ${res.status}.` }) };
+  if (gate && gate.quiz) { gate.quiz = gate.quiz.filter((q) => q.a !== m.a); await store.set({ gate }); }
+  return { ok: true };
+}).then(async (r) => { if (r.ok) await reviewed({ c: m.c }); return r; });
+
 // ── Updates: compare with the newest version on GitHub ──
 const REPO_MANIFEST = 'https://raw.githubusercontent.com/bumsar1/wk-coach/master/manifest.json';
 async function checkUpdate(force) {
@@ -323,6 +440,9 @@ async function checkUpdate(force) {
 const handlers = {
   gateCheck: (m) => gateCheck(m),
   reviewed: (m) => reviewed(m),
+  quizStart: () => quizStart(),
+  quizCheck: (m) => quizCheck(m),
+  quizSubmit: (m) => quizSubmit(m),
   async gateSkip() {
     await locked(async () => store.set({ gate: { dueAt: nextDue(await settings()), skipped: Date.now() } }));
     return { ok: true };
@@ -331,7 +451,9 @@ const handlers = {
   async gateState() {
     const { gate } = await store.get('gate');
     const has = chrome.permissions ? await chrome.permissions.contains({ origins: GATE_ORIGINS }) : true;
-    return { gate: gate || {}, permission: has };
+    let { writeProbe: w, token } = await store.get(['writeProbe', 'token']);
+    if (token && (!w || w.key !== token.slice(-6))) { try { await canSubmit(token); } catch (e) {} ({ writeProbe: w } = await store.get('writeProbe')); }
+    return { gate: gate || {}, permission: has, canSubmit: w && token && w.key === token.slice(-6) ? w.ok : null };
   },
   checkUpdate: (m) => checkUpdate(!!(m && m.force)),
   reloadExtension() { setTimeout(() => chrome.runtime.reload(), 100); return { ok: true }; },
@@ -349,6 +471,7 @@ const handlers = {
     if (!/^[0-9a-f-]{36}$/i.test(token)) return { ok: false, error: L({ en: 'That doesn\'t look like a WaniKani API token (36 characters, e.g. 1a2b3c4d-…).', da: 'Det ligner ikke et WaniKani API-token (36 tegn, fx 1a2b3c4d-…).' }) };
     try { await wk('/user', token); } catch (err) { return { ok: false, error: err.message }; }
     await store.set({ token });
+    canSubmit(token).catch(() => {}); // can it send reviews from the break screen?
     return handlers.sync({ force: true });
   },
   async forgetToken() {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WK Coach",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Spots the WaniKani items you keep failing, finds the pattern (transitive/intransitive, look-alike kanji, reading slips) and tells you the rule.",
   "permissions": ["storage", "unlimitedStorage", "scripting"],
   "optional_host_permissions": ["<all_urls>"],

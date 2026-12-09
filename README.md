@@ -37,14 +37,20 @@ What it does:
   on another website and only lets you continue once you've done 3–15 reviews.
   It only happens when you have reviews waiting. You choose roughly how often,
   how many, and which sites. After 60 seconds you can skip it once.
+  With an API token that may submit reviews (`reviews:create`), you do the
+  reviews right on the break screen, WaniKani-style (romaji turns into kana,
+  missed questions come back, the coach explains each mistake), and they are
+  sent to WaniKani as real reviews. With a read-only token it sends you to
+  WaniKani instead.
 
 ## Install
 
 1. Open `brave://extensions` (or `chrome://extensions`).
 2. Turn on **Developer mode** (top right).
 3. **Load unpacked** → pick this folder.
-4. The overview opens by itself. Paste a **read-only** API token from
-   wanikani.com → Settings → API Tokens (leave every box unticked).
+4. The overview opens by itself. Paste an API token from wanikani.com →
+   Settings → API Tokens. Leave every box unticked for a read-only token, or
+   tick only **reviews:create** to do review breaks on the break screen.
 
 The token is stored only in the browser and only sent to `api.wanikani.com`.
 

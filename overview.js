@@ -248,6 +248,7 @@
     $('breakEvery').value = String(s.breakEvery);
     $('breakCount').value = s.breakCount;
     $('breakMode').value = s.breakMode;
+    $('breakInline').checked = s.breakInline !== false;
     if (document.activeElement !== $('breakSites')) $('breakSites').value = s.breakSites || '';
     $('breakSitesLabel').textContent = T(s.breakMode === 'only' ? 'breakSitesOnly' : 'breakSitesAll');
     $('breakSites').placeholder = s.breakMode === 'only' ? 'youtube.com\nreddit.com\ntwitch.tv' : 'mail.google.com\nteams.microsoft.com';
@@ -257,6 +258,9 @@
     const st = await send({ type: 'gateState' });
     const g = (st && st.gate) || {};
     $('breakPerm').hidden = !(s.breakEnabled && st && !st.permission);
+    const inl = $('inlineState');
+    inl.classList.toggle('ok', !!(st && st.canSubmit === true));
+    inl.innerHTML = s.breakInline === false ? '' : T(!st || st.canSubmit == null ? 'inlineUnknown' : st.canSubmit ? 'inlineOk' : 'inlineNeedsToken');
     let next = '';
     if (s.breakEnabled && g.active) next = T('breakActive', { d: g.done.length, n: g.need });
     else if (s.breakEnabled && g.dueAt) next = g.dueAt <= Date.now() ? T('breakTried') : T('breakNext', { t: dur(g.dueAt - Date.now()) });
@@ -276,6 +280,7 @@
     await saveBreak({ breakEnabled: on });
   });
   $('breakEvery').addEventListener('change', (e) => saveBreak({ breakEvery: Number(e.target.value) }));
+  $('breakInline').addEventListener('change', (e) => saveBreak({ breakInline: e.target.checked }));
   $('breakCount').addEventListener('change', (e) => saveBreak({ breakCount: e.target.value }));
   $('breakMode').addEventListener('change', (e) => saveBreak({ breakMode: e.target.value }));
   $('breakSites').addEventListener('change', (e) => saveBreak({ breakSites: e.target.value }));

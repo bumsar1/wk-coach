@@ -19,9 +19,26 @@
   const changeListeners = [];
   // Fake WaniKani /summary: 23 reviews waiting.
   const realFetch = window.fetch.bind(window);
-  window.fetch = (url, opts) => String(url).includes('api.wanikani.com/v2/summary')
-    ? Promise.resolve(new Response(JSON.stringify({ object: 'report', data: { reviews: [{ available_at: new Date(0).toISOString(), subject_ids: Array.from({ length: 23 }, (_, i) => i + 1) }] } })))
-    : realFetch(url, opts);
+  // Fake WaniKani API for the review break: some reviews waiting, review submits succeed.
+  const json = (body, status) => Promise.resolve(new Response(JSON.stringify(body), { status: status || 200 }));
+  window.__submitted = [];
+  window.fetch = (url, opts) => {
+    url = String(url);
+    if (!url.includes('api.wanikani.com')) return realFetch(url, opts);
+    if (url.includes('/summary')) return json({ object: 'report', data: { reviews: [{ available_at: new Date(0).toISOString(), subject_ids: Array.from({ length: 23 }, (_, i) => i + 1) }] } });
+    if (url.includes('/assignments')) {
+      const ids = [3463, 3464, 452, 2740, 2467, 643, 1188, 2471, 3029, 655].filter((id) => data.subjects.some((s) => s.id === id));
+      return json({ object: 'collection', data: ids.map((id, i) => ({ id: 9000 + i, data: { subject_id: id } })), pages: { next_url: null } });
+    }
+    if (url.includes('/study_materials')) return json({ object: 'collection', data: [], pages: { next_url: null } });
+    if (url.includes('/reviews') && opts && opts.method === 'POST') {
+      const body = JSON.parse(opts.body || '{}');
+      if (!body.review) return json({ error: 'invalid' }, 422);
+      window.__submitted.push(body.review);
+      return json({ object: 'review', data: {} }, 201);
+    }
+    return realFetch(url, opts);
+  };
   window.importScripts = () => {};
   window.chrome = {
     storage: { local: {
