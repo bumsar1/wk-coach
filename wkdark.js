@@ -100,7 +100,13 @@
   // are redone whenever WaniKani changes an element's state (answer right/wrong, menus…).
   const touched = new Map(); // element → properties we set
   const lum = (c) => { const p = parse(c); return p ? [rgbToHsl(p[0], p[1], p[2]), p[3]] : null; };
-  const isLight = (c, minAlpha) => { const x = lum(c); return !!x && x[1] >= (minAlpha || 0.3) && x[0][2] > 0.82; };
+  // Light: nearly white, or a pale greyish tint (like the grey-blue tab bar in lessons).
+  const isLight = (c, minAlpha) => {
+    const x = lum(c);
+    if (!x || x[1] < (minAlpha || 0.3)) return false;
+    const [, sat, l] = x[0];
+    return l > 0.82 || (l > 0.62 && sat < 0.4);
+  };
   const anyLight = (v) => (v.match(COLOR) || []).some((m) => isLight(NAMED[m.toLowerCase()] || m, 0.2));
   const SKIP = /^(IMG|SVG|PATH|G|USE|VIDEO|CANVAS|IFRAME|SCRIPT|STYLE|PICTURE|SOURCE|BR|HTML|HEAD|META|LINK)$/i;
   const ours = (el) => !!(el.closest && el.closest('#wk-fejlcoach, #wk-fejlcoach-reminder, #wk-fejlcoach-page'));

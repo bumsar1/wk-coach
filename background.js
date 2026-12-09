@@ -236,6 +236,113 @@ async function overview() {
   };
 }
 
+// ───────────────────────── friends ─────────────────────────
+// A friend gives you a WaniKani API token without any ticked permissions: it can only read.
+// Stats are fetched straight from api.wanikani.com and kept in this browser; no server.
+const FRIENDS_MAX_AGE = 30 * 60e3;
+const SRS_GROUP = (st) => (st >= 9 ? 'burned' : st === 8 ? 'enlightened' : st === 7 ? 'master' : st >= 5 ? 'guru' : 'apprentice');
+const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+async function personStats(token) {
+  const now = Date.now(), week = now - 7 * 864e5;
+  const user = await wk('/user', token);
+  const [summary, assignments, levels, stats] = await Promise.all([
+    wk('/summary', token),
+    wk('/assignments?hidden=false&started=true', token),
+    wk('/level_progressions', token),
+    wk('/review_statistics?hidden=false', token),
+  ]);
+  const u = user.data;
+  let reviewsNow = 0, next24 = 0;
+  for (const r of summary.data.reviews || []) {
+    const n = (r.subject_ids || []).length;
+    if (Date.parse(r.available_at) <= now) reviewsNow += n; else if (Date.parse(r.available_at) <= now + 864e5) next24 += n;
+  }
+  const lessons = (summary.data.lessons || []).reduce((n, l) => n + (Date.parse(l.available_at) <= now ? (l.subject_ids || []).length : 0), 0);
+
+  const srs = { apprentice: 0, guru: 0, master: 0, enlightened: 0, burned: 0 };
+  const learned = { radical: 0, kanji: 0, vocabulary: 0 };
+  let passedWeek = 0, burnedWeek = 0;
+  for (const a of assignments) {
+    const d = a.data;
+    if (!d.srs_stage) continue;
+    srs[SRS_GROUP(d.srs_stage)]++;
+    const type = d.subject_type === 'kana_vocabulary' ? 'vocabulary' : d.subject_type;
+    if (d.srs_stage >= 5 && type in learned) learned[type]++;
+    if (d.passed_at && Date.parse(d.passed_at) >= week) passedWeek++;
+    if (d.burned_at && Date.parse(d.burned_at) >= week) burnedWeek++;
+  }
+
+  const lv = levels.filter((x) => !x.data.abandoned_at);
+  const current = lv.filter((x) => x.data.level === u.level).pop();
+  const passedDays = lv.filter((x) => x.data.passed_at && x.data.unlocked_at)
+    .map((x) => (Date.parse(x.data.passed_at) - Date.parse(x.data.unlocked_at)) / 864e5).slice(-10);
+
+  let correct = 0, total = 0;
+  const hard = [];
+  for (const x of stats) {
+    const d = x.data;
+    const c = d.meaning_correct + d.reading_correct, t = c + d.meaning_incorrect + d.reading_incorrect;
+    correct += c; total += t;
+    if (t >= 6) hard.push({ id: d.subject_id, pc: d.percentage_correct, n: t });
+  }
+  hard.sort((a, b) => a.pc - b.pc || b.n - a.n);
+
+  return {
+    name: u.username, level: u.level, maxLevel: (u.subscription && u.subscription.max_level_granted) || null,
+    since: u.started_at ? Date.parse(u.started_at) : null, vacation: !!u.current_vacation_started_at,
+    reviewsNow, next24, lessons, srs, learned, passedWeek, burnedWeek,
+    levelDays: current && current.data.unlocked_at ? (now - Date.parse(current.data.unlocked_at)) / 864e5 : null,
+    typicalDays: median(passedDays),
+    accuracy: total ? correct / total : null, answers: total,
+    hard: hard.slice(0, 10),
+  };
+}
+
+// Does the token allow sending reviews? An empty review is refused as invalid (422) by a
+// token that may write, and as forbidden (403) by a read-only one. Nothing is sent either way.
+async function tokenCanWrite(token) {
+  const res = await fetch(API + '/reviews', {
+    method: 'POST', body: '{}',
+    headers: { Authorization: 'Bearer ' + token, 'Wanikani-Revision': '20170710', 'Content-Type': 'application/json' },
+  });
+  return res.status !== 401 && res.status !== 403;
+}
+
+let friendsRefreshing = null;
+async function refreshFriends(force) {
+  if (friendsRefreshing) return friendsRefreshing;
+  friendsRefreshing = (async () => {
+    const { friends = [], token, meStats } = await store.get(['friends', 'token', 'meStats']);
+    const old = (at) => force || !at || Date.now() - at > FRIENDS_MAX_AGE;
+    const jobs = friends.map(async (f) => {
+      if (!old(f.at)) return f;
+      try { return Object.assign({}, f, { stats: await personStats(f.token), at: Date.now(), error: null }); }
+      catch (e) { return Object.assign({}, f, { error: e.message, at: Date.now() }); }
+    });
+    if (token && old(meStats && meStats.at)) {
+      jobs.push(personStats(token).then((st) => store.set({ meStats: { stats: st, at: Date.now() } })).catch(() => {}).then(() => null));
+    }
+    const updated = (await Promise.all(jobs)).filter(Boolean);
+    // Keep friends added or removed while we were fetching.
+    const { friends: now = [] } = await store.get('friends');
+    const byId = new Map(updated.map((f) => [f.id, f]));
+    await store.set({ friends: now.map((f) => byId.get(f.id) || f) });
+  })();
+  try { await friendsRefreshing; } finally { friendsRefreshing = null; }
+}
+
+async function friendsView() {
+  const [idx, { friends = [], meStats }] = await Promise.all([loadIndex(), store.get(['friends', 'meStats'])]);
+  const subj = (h) => { const s = idx.byId.get(h.id); return Object.assign({}, h, s ? { c: s.c, t: s.t, pm: s.pm } : {}); };
+  const pub = (st) => st && Object.assign({}, st, { hard: (st.hard || []).map(subj) });
+  return {
+    me: meStats ? { stats: pub(meStats.stats), at: meStats.at } : null,
+    // Never hand the tokens to the page.
+    friends: friends.map((f) => ({ id: f.id, stats: pub(f.stats), at: f.at, error: f.error || null })),
+  };
+}
+
 // ───────────────────────── messages ─────────────────────────
 
 // ── Review breaks: now and then, stop the user on other websites until they've done some reviews ──
@@ -509,7 +616,7 @@ const handlers = {
     return handlers.sync({ force: true });
   },
   async forgetToken() {
-    await chrome.storage.local.remove(['token', 'user', 'stats', 'statsAt']);
+    await chrome.storage.local.remove(['token', 'user', 'stats', 'statsAt', 'meStats']);
     return { ok: true };
   },
   async setSettings(m) {
@@ -523,6 +630,33 @@ const handlers = {
       await locked(async () => { const { gate } = await store.get('gate'); if (!gate || !gate.active) await store.set({ gate: { dueAt: nextDue(next) } }); });
     }
     return { ok: true };
+  },
+  async friends(m) {
+    if (m && m.refresh) await refreshFriends(!!m.force);
+    return friendsView();
+  },
+  async addFriend(m) {
+    const token = String(m.token || '').trim();
+    if (!/^[0-9a-f-]{36}$/i.test(token)) return { ok: false, error: L({ en: 'That doesn\'t look like a WaniKani API token (36 characters, e.g. 1a2b3c4d-…).', da: 'Det ligner ikke et WaniKani API-token (36 tegn, fx 1a2b3c4d-…).' }) };
+    const { friends = [], token: mine } = await store.get(['friends', 'token']);
+    if (token === mine) return { ok: false, error: L({ en: 'That is your own token.', da: 'Det er dit eget token.' }) };
+    if (friends.some((f) => f.token === token)) return { ok: false, error: L({ en: 'That friend is already added.', da: 'Den ven er allerede tilføjet.' }) };
+    let stats;
+    try { stats = await personStats(token); } catch (err) { return { ok: false, error: err.message }; }
+    // Only read-only tokens: your friend shouldn't have to trust you with their reviews.
+    if (await tokenCanWrite(token).catch(() => false)) {
+      return { ok: false, error: L({
+        en: `This token can do more than read (it may send reviews). Ask ${stats.name} for a new token with no boxes ticked.`,
+        da: `Dette token kan mere end at læse (det må sende reviews). Bed ${stats.name} om et nyt token uden flueben.` }) };
+    }
+    const { friends: cur = [] } = await store.get('friends');
+    await store.set({ friends: [...cur, { id: Date.now().toString(36), token, stats, at: Date.now() }] });
+    return Object.assign({ ok: true }, await friendsView());
+  },
+  async removeFriend(m) {
+    const { friends = [] } = await store.get('friends');
+    await store.set({ friends: friends.filter((f) => f.id !== m.id) });
+    return Object.assign({ ok: true }, await friendsView());
   },
   async clearLog() { await store.set({ log: [] }); return { ok: true }; },
   // Opens the overview inside wanikani.com. The very first time (no token yet) it

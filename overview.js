@@ -297,6 +297,156 @@
   $('breakNow').addEventListener('click', async () => { await send({ type: 'breakNow' }); renderBreak(); });
   setInterval(() => { if (data && !document.hidden) renderBreak(); }, 30e3);
 
+  // ── friends ──
+  let friendsData = null, friendsBusy = false;
+  const fmtN = (n) => n == null ? '–' : Number(n).toLocaleString(WKL.lang === 'da' ? 'da-DK' : 'en-US');
+  const fmtDays = (d) => d == null ? '–' : (d < 10 ? (Math.round(d * 10) / 10) : Math.round(d)).toLocaleString(WKL.lang === 'da' ? 'da-DK' : 'en-US');
+  // label, value, how it's shown, and whether more is better (marks the best one)
+  const ROWS = [
+    { k: 'fLevel', v: (s) => s.level, best: 1 },
+    { k: 'fLevelDays', v: (s) => s.levelDays, show: (s) => fmtDays(s.levelDays) + (s.typicalDays != null ? ` <span class="muted">(${T('fUsually', { n: fmtDays(s.typicalDays) })})</span>` : '') },
+    { k: 'fAccuracy', v: (s) => s.accuracy, show: (s) => s.accuracy == null ? '–' : Math.round(s.accuracy * 1000) / 10 + ' %', best: 1 },
+    { k: 'fReviews', v: (s) => s.reviewsNow, best: -1 },
+    { k: 'fNext24', v: (s) => s.next24 },
+    { k: 'fLessons', v: (s) => s.lessons },
+    { k: 'fPassedWeek', v: (s) => s.passedWeek, best: 1 },
+    { k: 'fBurnedWeek', v: (s) => s.burnedWeek, best: 1 },
+    { k: 'fKanji', v: (s) => s.learned.kanji, best: 1 },
+    { k: 'fVocab', v: (s) => s.learned.vocabulary, best: 1 },
+    { k: 'fAnswers', v: (s) => s.answers, best: 1 },
+    { srs: true },
+    { k: 'fSince', v: (s) => s.since, show: (s) => s.since ? new Date(s.since).toLocaleDateString(WKL.lang === 'da' ? 'da-DK' : 'en-US', { year: 'numeric', month: 'short' }) : '–' },
+  ];
+  const SRS = ['apprentice', 'guru', 'master', 'enlightened', 'burned'];
+
+  function renderFriends() {
+    const box = $('friends');
+    box.innerHTML = '';
+    const fd = friendsData;
+    if (!fd) { box.appendChild(R.el('div', 'empty', T('friendsLoading'))); return; }
+    $('friendsCount').textContent = fd.friends.length ? String(fd.friends.length) : '';
+    if (!fd.friends.length) {
+      box.appendChild(R.el('div', 'empty', T('friendsEmpty')));
+      $('friendAddBox').open = true;
+      $('friendsRefresh').hidden = true;
+      return;
+    }
+    $('friendsRefresh').hidden = false;
+    const people = [];
+    if (fd.me && fd.me.stats) people.push({ me: true, stats: fd.me.stats, at: fd.me.at });
+    for (const f of fd.friends) people.push(f);
+
+    const wrap = R.el('div', 'ftable-wrap');
+    const table = R.el('table', 'ftable');
+    // head: one column per person
+    const head = R.el('tr');
+    head.appendChild(R.el('th'));
+    for (const p of people) {
+      const th = R.el('th', p.me ? 'me' : '');
+      const s = p.stats;
+      const name = R.el('div', 'fname', s ? s.name : '?');
+      th.appendChild(name);
+      const sub = R.el('div', 'fsub muted');
+      sub.textContent = p.me ? T('you') : (s && s.vacation ? T('fVacation') + ' · ' : '') + ago(p.at);
+      th.appendChild(sub);
+      if (!p.me) {
+        const rm = R.el('button', 'link fremove', T('friendRemove'));
+        rm.addEventListener('click', async () => {
+          if (!confirm(T('friendRemoveConfirm', { name: s ? s.name : '?' }))) return;
+          friendsData = await send({ type: 'removeFriend', id: p.id });
+          renderFriends();
+        });
+        th.appendChild(rm);
+      }
+      if (p.error) th.appendChild(R.el('div', 'small wrong', T('friendError', { e: p.error })));
+      head.appendChild(th);
+    }
+    table.appendChild(head);
+
+    const row = (label, cells, cls) => {
+      const tr = R.el('tr', cls || '');
+      const th = R.el('th', 'rlabel'); th.innerHTML = label; tr.appendChild(th);
+      cells.forEach((c) => tr.appendChild(c));
+      table.appendChild(tr);
+    };
+    for (const r of ROWS) {
+      if (r.srs) {
+        for (const g of SRS) {
+          row(`<span class="srs srs-${g}">${g[0].toUpperCase() + g.slice(1)}</span>`,
+            people.map((p) => R.el('td', '', p.stats ? fmtN(p.stats.srs[g]) : '–')), 'srs-row');
+        }
+        continue;
+      }
+      const vals = people.map((p) => (p.stats ? r.v(p.stats) : null));
+      let bestVal = null;
+      if (r.best && people.length > 1) {
+        const ok = vals.filter((v) => v != null);
+        if (ok.length > 1 && new Set(ok).size > 1) bestVal = r.best > 0 ? Math.max(...ok) : Math.min(...ok);
+      }
+      row(T(r.k), people.map((p, i) => {
+        const td = R.el('td', vals[i] != null && vals[i] === bestVal ? 'best' : '');
+        td.innerHTML = p.stats ? (r.show ? r.show(p.stats) : fmtN(vals[i])) : '–';
+        if (td.className === 'best') td.title = T('fBest');
+        return td;
+      }));
+    }
+    wrap.appendChild(table);
+    box.appendChild(wrap);
+
+    // the items each person finds hardest
+    const hardBox = R.el('div', 'fhard');
+    for (const p of people) {
+      if (!p.stats || !p.stats.hard || !p.stats.hard.length) continue;
+      const col = R.el('div', 'fhard-col');
+      col.appendChild(R.el('h3', '', `${p.me ? T('you') : p.stats.name} · ${T('fHard')}`));
+      const list = R.el('div', 'fhard-list');
+      for (const h of p.stats.hard.slice(0, 8)) {
+        if (!h.c) continue;
+        const b = R.el('button', 'fh ' + typeClass(h.t, h.c));
+        b.appendChild(R.el('span', 'c', h.c));
+        b.appendChild(R.el('span', 'p', Math.round(h.pc) + '%'));
+        b.title = (h.pm || '') + ` · ${Math.round(h.pc)}% (${h.n})`;
+        b.addEventListener('click', () => openItem(h.id));
+        list.appendChild(b);
+      }
+      col.appendChild(list);
+      hardBox.appendChild(col);
+    }
+    if (hardBox.children.length) box.appendChild(hardBox);
+  }
+
+  async function loadFriends(refresh, force) {
+    if (friendsBusy) return;
+    friendsBusy = true;
+    const b = $('friendsRefresh');
+    try {
+      if (!friendsData) friendsData = await send({ type: 'friends' });
+      renderFriends();
+      if (refresh && friendsData.friends.length) {
+        b.disabled = true; b.textContent = T('syncing');
+        friendsData = await send({ type: 'friends', refresh: true, force });
+        renderFriends();
+      }
+    } finally { friendsBusy = false; b.disabled = false; b.textContent = T('friendsRefresh'); }
+  }
+  $('friendsRefresh').addEventListener('click', () => loadFriends(true, true));
+  $('friendForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button');
+    btn.disabled = true;
+    $('friendMsg').className = 'small muted';
+    $('friendMsg').textContent = T('friendChecking');
+    const res = await send({ type: 'addFriend', token: $('friendToken').value });
+    btn.disabled = false;
+    if (!res.ok) { $('friendMsg').className = 'small wrong'; $('friendMsg').textContent = res.error; return; }
+    $('friendMsg').textContent = '';
+    $('friendToken').value = '';
+    $('friendAddBox').open = false;
+    friendsData = res;
+    renderFriends();
+    loadFriends(true, false); // your own column
+  });
+
   // ── new version on GitHub ──
   async function checkUpdate() {
     const u = await send({ type: 'checkUpdate' });
@@ -314,7 +464,8 @@
     data = await send({ type: 'overview' });
     WKL.set(data.lang || data.settings.lang);
     applyStatic();
-    renderStatus(); renderRecent(); renderRepeat(); renderHistory(); renderSettings(); renderBreak();
+    renderStatus(); renderRecent(); renderRepeat(); renderHistory(); renderSettings(); renderBreak(); renderFriends();
+    $('friendsPanel').hidden = !data.status.hasToken;
     return data;
   }
 
@@ -372,6 +523,7 @@
   const fromHash = () => {
     const m = /item=(\d+)/.exec(location.hash);
     if (m) openItem(Number(m[1]));
+    if (location.hash === '#friends') $('friendsPanel').scrollIntoView({ block: 'start' });
     if (location.hash === '#breaks') { $('breakBox').open = true; $('breakPanel').scrollIntoView({ block: 'start' }); }
   };
   window.addEventListener('hashchange', fromHash);
@@ -379,6 +531,7 @@
   load().then((d) => {
     fromHash();
     checkUpdate();
+    if (d.status.hasToken) loadFriends(true, false);
     if (d.status.hasToken && (!d.status.statsAt || Date.now() - d.status.statsAt > 30 * 60e3)) doSync(false);
   });
 })();

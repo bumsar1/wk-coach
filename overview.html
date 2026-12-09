@@ -51,6 +51,27 @@
     <div id="repeat" class="grid"></div>
   </section>
 
+  <section class="panel" id="friendsPanel">
+    <div class="panel-head"><h2 data-t="friendsTitle"></h2><span class="count" id="friendsCount"></span>
+      <button id="friendsRefresh" class="link small-link" data-t="friendsRefresh"></button></div>
+    <p class="muted small" data-t="friendsIntro"></p>
+    <div id="friends"></div>
+    <details id="friendAddBox" class="friend-add">
+      <summary data-t="friendAdd"></summary>
+      <ol class="small">
+        <li data-t="friendStep1"></li>
+        <li data-t="friendStep2"></li>
+        <li data-t="friendStep3"></li>
+      </ol>
+      <form id="friendForm" class="row">
+        <input id="friendToken" type="password" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+        <button class="btn primary" type="submit" data-t="friendAddBtn"></button>
+      </form>
+      <p id="friendMsg" class="small"></p>
+      <p class="muted small" data-t="friendPrivacy"></p>
+    </details>
+  </section>
+
   <section class="panel">
     <details id="historyBox">
       <summary><h2 data-t="historyTitle"></h2> <span id="historyCount" class="count"></span></summary>

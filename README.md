@@ -44,6 +44,11 @@ What it does:
   sent to WaniKani as real reviews. With a read-only token it sends you to
   WaniKani instead.
 
+- **Friends**: add a friend with their read-only WaniKani API token (made with
+  no permission boxes ticked; tokens that may write are refused) and compare
+  level, days on the level, accuracy, reviews waiting, SRS spread, items learned
+  and the items each of you finds hardest. Everything is fetched straight from
+  api.wanikani.com and kept in your browser; no server.
 - **Dark mode**: light, dark, or like your computer, chosen at the top of the
   overview. It covers WK Coach and, unless you untick it, wanikani.com itself:
   WaniKani's own colour variables are switched to dark versions, while the

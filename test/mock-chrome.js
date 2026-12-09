@@ -25,9 +25,40 @@
   // Fake WaniKani API for the review break: some reviews waiting, review submits succeed.
   const json = (body, status) => Promise.resolve(new Response(JSON.stringify(body), { status: status || 200 }));
   window.__submitted = [];
+  // Friends: tokens starting with "f" are friends; "f…" read-only, "e…" may write.
+  const people = { f: { name: 'Hana', level: 23, seed: 3 }, e: { name: 'Writer', level: 5, seed: 7 } };
+  const rnd = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const iso = (t) => new Date(t).toISOString();
+  function personApi(url, who, mine) {
+    const r = rnd(who.seed);
+    if (url.includes('/user')) return json({ object: 'user', data: { username: who.name, level: who.level, started_at: iso(now - 400 * 864e5), current_vacation_started_at: null, subscription: { max_level_granted: 60 } } });
+    if (url.includes('/summary')) return json({ object: 'report', data: { lessons: [{ available_at: iso(now - 1), subject_ids: Array(mine ? 15 : 4).fill(1) }],
+      reviews: [{ available_at: iso(now - 1), subject_ids: Array(mine ? 23 : 61).fill(1) }, { available_at: iso(now + 3 * 36e5), subject_ids: Array(mine ? 40 : 12).fill(1) }] } });
+    if (url.includes('/level_progressions')) return json({ object: 'collection', pages: { next_url: null }, data: Array.from({ length: who.level }, (_, i) => {
+      const start = now - (who.level - i) * 9 * 864e5;
+      return { data: { level: i + 1, unlocked_at: iso(start), passed_at: i + 1 < who.level ? iso(start + (7 + r() * 5) * 864e5) : null, abandoned_at: null } };
+    }) });
+    if (url.includes('/review_statistics')) return json({ object: 'collection', pages: { next_url: null }, data: data.subjects.filter((x) => x.lv <= who.level).slice(0, 400).map((x) => {
+      const mc = Math.round(r() * 20), mi = Math.round(r() * r() * 8), rc = Math.round(r() * 20), ri = Math.round(r() * r() * 8);
+      return { data: { subject_id: x.id, meaning_correct: mc, meaning_incorrect: mi, reading_correct: rc, reading_incorrect: ri, percentage_correct: Math.round(100 * (mc + rc) / Math.max(1, mc + rc + mi + ri)) } };
+    }) });
+    if (url.includes('/assignments')) return json({ object: 'collection', pages: { next_url: null }, data: data.subjects.filter((x) => x.lv <= who.level).map((x, i) => {
+      const st = x.lv < who.level - 6 ? 9 : x.lv < who.level - 3 ? 7 + Math.floor(r() * 2) : x.lv < who.level ? 5 + Math.floor(r() * 2) : 1 + Math.floor(r() * 4);
+      return { id: i, data: { subject_id: x.id, subject_type: x.t, srs_stage: st, passed_at: st >= 5 ? iso(now - r() * 30 * 864e5) : null, burned_at: st === 9 ? iso(now - r() * 90 * 864e5) : null } };
+    }) });
+    return null;
+  }
   window.fetch = (url, opts) => {
     url = String(url);
     if (!url.includes('api.wanikani.com')) return realFetch(url, opts);
+    const auth = ((opts && opts.headers && opts.headers.Authorization) || '').replace('Bearer ', '');
+    const who = people[auth[0]];
+    if (who) {
+      if (url.includes('/reviews') && opts.method === 'POST') return json({ error: 'forbidden' }, auth[0] === 'f' ? 403 : 422);
+      const res = personApi(url, who, false);
+      if (res) return res;
+    }
+    if (auth === 'test-token' && /\/(user|level_progressions|review_statistics)|assignments\?hidden/.test(url)) return personApi(url, { name: 'test', level: 12, seed: 11 }, true);
     if (url.includes('/summary')) return json({ object: 'report', data: { reviews: [{ available_at: new Date(0).toISOString(), subject_ids: Array.from({ length: 23 }, (_, i) => i + 1) }] } });
     if (url.includes('/assignments')) {
       const ids = [3463, 3464, 452, 2740, 2467, 643, 1188, 2471, 3029, 655].filter((id) => data.subjects.some((s) => s.id === id));
