@@ -39,7 +39,8 @@ What it does:
   how many, and which sites. After 60 seconds you can skip it once.
   With an API token that may submit reviews (`reviews:create`), you do the
   reviews right on the break screen, WaniKani-style (romaji turns into kana,
-  missed questions come back, the coach explains each mistake), and they are
+  missed questions come back, the coach explains each mistake, and words are
+  read aloud with WaniKani's own recordings), and they are
   sent to WaniKani as real reviews. With a read-only token it sends you to
   WaniKani instead.
 

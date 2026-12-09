@@ -126,6 +126,10 @@
     .links button[disabled] { cursor: default; }
     .links button:not([disabled]):hover { color: #555; text-decoration: underline; }
     .hint { font-size: 12px; color: #999; margin-top: 8px; }
+    .play { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 7px 12px; border-radius: 999px;
+      background: #f0f0f0; color: #555; font-size: 13px; font-weight: 700; box-shadow: inset 0 -2px 0 rgba(0,0,0,.08); }
+    .play:hover { background: #e6e6e6; }
+    .play.on { background: #aa00ff; color: #fff; box-shadow: inset 0 -2px 0 #9300dd; }
     [hidden] { display: none !important; }`;
 
   function build() {
@@ -140,6 +144,7 @@
         <div class="quiz" hidden>
           <input class="answer" autocomplete="off" autocapitalize="off" spellcheck="false">
           <div class="note"></div>
+          <button class="play" hidden></button>
           <div class="reveal" hidden></div>
           <div class="hint"></div>
         </div>
@@ -165,6 +170,7 @@
       if (v !== input.value) input.value = v;
     });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onEnter(); } });
+    $('.play').addEventListener('click', () => { if (quiz && quiz.cur) play(quiz.cur.item); input.focus(); });
     document.documentElement.appendChild(host);
     window.addEventListener('keydown', swallow, true);
     window.addEventListener('keypress', swallow, true);
@@ -245,6 +251,7 @@
     input.readOnly = false;
     $('.note').textContent = '';
     $('.reveal').hidden = true;
+    $('.play').hidden = true;
     if (!quiz.cur) { // all answered; the background finishes the break
       input.hidden = true;
       $('.qtype').hidden = true;
@@ -263,6 +270,13 @@
     input.lang = q === 'reading' ? 'ja' : 'en';
     input.placeholder = q === 'reading' ? '答え' : L({ en: 'Your answer', da: 'Dit svar' });
     setTimeout(() => input.focus(), 30);
+  }
+
+  function play(item) {
+    send({ type: 'playAudio', id: item.id });
+    const b = $('.play');
+    b.classList.add('on');
+    setTimeout(() => b && b.classList.remove('on'), 1200);
   }
 
   function shake(msg) {
@@ -284,8 +298,16 @@
     if (!res || res.result === 'retry') return shake(res && res.msg);
     quiz.state = 'shown';
     input.readOnly = true;
+    // The word read aloud, like WaniKani does after the reading (kana-only words: after the meaning).
+    const spoken = item.audio && (q === 'reading' || item.t === 'kana_vocabulary');
+    if (spoken) {
+      const b = $('.play');
+      b.textContent = '🔊 ' + L({ en: 'Play again', da: 'Afspil igen' });
+      b.hidden = false;
+    }
     if (res.result === 'correct') {
       input.classList.add('correct');
+      if (spoken) play(item);
       if (--quiz.left[item.a] === 0) submit(item);
     } else {
       input.classList.add('wrong');

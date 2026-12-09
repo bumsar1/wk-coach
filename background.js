@@ -63,6 +63,9 @@ function slim(item) {
     pm: ((d.meanings || []).find((m) => m.primary) || {}).meaning || accepted[0] || '',
     r: (d.readings || []).map((r) => ({ r: r.reading, p: !!r.primary, k: r.type || null, a: r.accepted_answer !== false })),
     bl: (d.auxiliary_meanings || []).filter((a) => a.type === 'blacklist').map((a) => a.meaning),
+    // One recording per voice actor (WaniKani has a female and a male voice), mp3 only.
+    au: Object.values((d.pronunciation_audios || []).filter((a) => a.content_type === 'audio/mpeg')
+      .reduce((o, a) => { const v = (a.metadata && a.metadata.voice_actor_id) || 0; if (!o[v]) o[v] = a.url; return o; }, {})),
     pos: d.parts_of_speech || [],
     vs: d.visually_similar_subject_ids || [],
     cs: d.component_subject_ids || [],
@@ -78,15 +81,15 @@ async function sync({ force = false } = {}) {
     const user = await wk('/user', token);
     await store.set({ user: { name: user.data.username, level: user.data.level } });
 
-    // Version 2 also keeps accepted readings and blacklisted meanings (for reviews on the break screen).
+    // Version 3 keeps accepted readings, blacklisted meanings and audio (for reviews on the break screen).
     const { subjectsV } = await store.get('subjectsV');
-    if (subjectsV !== 2) force = true;
+    if (subjectsV !== 3) force = true;
     if (force || !subjects || !subjectsAt || now - subjectsAt > SUBJECTS_MAX_AGE) {
       const since = subjects && subjectsAt && !force ? '&updated_after=' + new Date(subjectsAt).toISOString() : '';
       const items = await wk('/subjects?types=radical,kanji,vocabulary,kana_vocabulary' + since, token);
       const byId = new Map((since ? subjects : []).map((s) => [s.id, s]));
       for (const it of items) if (!it.data.hidden_at) byId.set(it.id, slim(it)); else byId.delete(it.id);
-      await store.set({ subjects: [...byId.values()], subjectsAt: now, subjectsV: 2 });
+      await store.set({ subjects: [...byId.values()], subjectsAt: now, subjectsV: 3 });
       indexPromise = null;
     }
 
@@ -343,6 +346,9 @@ const quizStart = () => locked(async () => {
   let { gate, token } = await store.get(['gate', 'token']);
   if (!cfg.breakInline || !gate || !gate.active || !token) return { ok: false };
   try { if (!(await canSubmit(token))) return { ok: false, reason: 'perm' }; } catch (e) { return { ok: false, reason: 'net' }; }
+  // Words fetched before audio was kept: fetch them again in the background.
+  const { subjectsV } = await store.get('subjectsV');
+  if (subjectsV !== 3) sync({ force: true }).catch(() => {});
   const idx = await loadIndex();
   if (!gate.quiz) {
     let list;
@@ -355,7 +361,7 @@ const quizStart = () => locked(async () => {
   }
   return {
     ok: true,
-    items: gate.quiz.map((q) => { const s = idx.byId.get(q.s); return { a: q.a, id: s.id, t: s.t, c: s.c, reading: hasReading(s) }; }),
+    items: gate.quiz.map((q) => { const s = idx.byId.get(q.s); return { a: q.a, id: s.id, t: s.t, c: s.c, reading: hasReading(s), audio: !!(s.au && s.au.length) }; }),
   };
 });
 
@@ -423,6 +429,33 @@ const quizSubmit = (m) => locked(async () => {
   return { ok: true };
 }).then(async (r) => { if (r.ok) await reviewed({ c: m.c }); return r; });
 
+// ── Pronunciation audio ──
+// Played from a hidden extension page, not from the website the break is on:
+// many sites (YouTube …) only allow sound from their own servers.
+let offscreenCreating = null;
+async function ensureOffscreen() {
+  if (!chrome.offscreen) return false;
+  const open = chrome.runtime.getContexts ? await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] }) : [];
+  if (open.length) return true;
+  if (!offscreenCreating) {
+    offscreenCreating = chrome.offscreen.createDocument({
+      url: 'offscreen.html', reasons: ['AUDIO_PLAYBACK'], justification: 'Play WaniKani pronunciation audio on the review break',
+    }).catch(() => {}).finally(() => { offscreenCreating = null; });
+  }
+  await offscreenCreating;
+  return true;
+}
+async function playAudio(m) {
+  const s = (await loadIndex()).byId.get(m.id);
+  if (!s || !s.au || !s.au.length) return { ok: false };
+  const { settings: st } = await store.get('settings');
+  const voice = (st && st.voice) || 'random';
+  const url = voice === 'random' ? s.au[Math.floor(Math.random() * s.au.length)] : s.au[voice === 'second' ? s.au.length - 1 : 0];
+  if (!(await ensureOffscreen())) return { ok: false };
+  await chrome.runtime.sendMessage({ target: 'wkc-offscreen', type: 'play', url }).catch(() => {});
+  return { ok: true };
+}
+
 // ── Updates: compare with the newest version on GitHub ──
 const REPO_MANIFEST = 'https://raw.githubusercontent.com/bumsar1/wk-coach/master/manifest.json';
 async function checkUpdate(force) {
@@ -443,6 +476,7 @@ const handlers = {
   quizStart: () => quizStart(),
   quizCheck: (m) => quizCheck(m),
   quizSubmit: (m) => quizSubmit(m),
+  playAudio: (m) => playAudio(m),
   async gateSkip() {
     await locked(async () => store.set({ gate: { dueAt: nextDue(await settings()), skipped: Date.now() } }));
     return { ok: true };

@@ -7,7 +7,10 @@
   const saved = JSON.parse(localStorage.wkcMock || '{}');
   const now = Date.now();
   const data = Object.assign({ token: 'test-token', user: { name: 'test', level: 12 } }, saved, { subjectsAt: now, statsAt: now, lastError: null },
-    { subjects: load('subjects.json'), stats: load('stats.json') });
+    { subjects: load('subjects.json'), stats: load('stats.json'), subjectsV: 3 });
+  // Pretend some words have WaniKani audio.
+  for (const s of data.subjects) if (s.t === 'vocabulary' && !s.au) s.au = ['https://example.test/' + s.id + '.mp3'];
+  window.__played = [];
   const persist = () => { const { subjects, stats, ...rest } = data; localStorage.wkcMock = JSON.stringify(rest); };
   const pick = (keys) => {
     if (keys == null) return Object.assign({}, data);
@@ -51,6 +54,7 @@
       },
       remove: async (keys) => { for (const k of [].concat(keys)) delete data[k]; persist(); },
     }, onChanged: { addListener: (fn) => changeListeners.push(fn) } },
+    offscreen: { createDocument: async () => {} },
     permissions: { contains: async () => true, request: async () => true, onAdded: { addListener() {} }, onRemoved: { addListener() {} } },
     scripting: { getRegisteredContentScripts: async () => [], registerContentScripts: async () => {}, unregisterContentScripts: async () => {}, executeScript: async () => {} },
     runtime: {
@@ -59,7 +63,10 @@
       onStartup: { addListener: () => {} },
       onMessage: { addListener: (fn) => { listener = fn; } },
       onInstalled: { addListener: () => {} },
-      sendMessage: (msg) => new Promise((res) => listener(msg, {}, res)),
+      sendMessage: (msg) => msg && msg.target === 'wkc-offscreen'
+        ? (window.__played.push(msg.url), Promise.resolve())
+        : new Promise((res) => listener(msg, {}, res)),
+      getContexts: async () => [],
       getURL: (p) => base + (p === 'overview.html' ? 'test/overview-harness.html' : p), // the test version of the overview
     },
     action: { onClicked: { addListener: () => {} } },
