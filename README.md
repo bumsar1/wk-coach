@@ -44,6 +44,11 @@ What it does:
   sent to WaniKani as real reviews. With a read-only token it sends you to
   WaniKani instead.
 
+- **Dark mode**: light, dark, or like your computer, chosen at the top of the
+  overview. It covers WK Coach and, unless you untick it, wanikani.com itself:
+  WaniKani's own colour variables are switched to dark versions, while the
+  kanji pink, vocabulary purple and radical blue stay.
+
 ## Install
 
 1. Open `brave://extensions` (or `chrome://extensions`).
@@ -76,7 +81,9 @@ notice when a new version is out.
 - `content.js` + `render.js` — the reminder, the hint card and the front-page list.
 - `background.js` — fetches subjects + review statistics from the API, logs mistakes.
 - `engine.js` — all the analysis (plain JS, no browser APIs).
-- `i18n.js`, `overview-text.js` — English / Danish texts.
+- `i18n.js`, `overview-text.js` — English / Danish texts (and the light/dark check).
+- `wkdark.js` — dark mode for wanikani.com.
+- `gate.js`, `offscreen.*` — the review break and its audio.
 - `overview.*` — the overview page.
 
 ## Tests

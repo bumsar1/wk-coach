@@ -11,6 +11,7 @@
   <div class="brand"><img class="logo" src="icons/128.png" alt=""><div><h1>WK Coach</h1><div id="status" class="muted">…</div></div></div>
   <div class="row">
     <button id="back" class="btn" hidden data-t="backToWK"></button>
+    <select id="theme" aria-label="Theme"><option value="light" data-t="themeLight"></option><option value="dark" data-t="themeDark"></option><option value="system" data-t="themeSystem"></option></select>
     <select id="lang" aria-label="Language"><option value="en">English</option><option value="da">Dansk</option></select>
     <button id="sync" class="btn" data-t="sync"></button>
   </div>
@@ -97,6 +98,7 @@
       <label class="check"><input type="checkbox" id="showLive"> <span data-t="optLive"></span></label>
       <label class="check"><input type="checkbox" id="preview"> <span data-t="optPreview"></span></label>
       <label class="check"><input type="checkbox" id="briefing"> <span data-t="optBriefing"></span></label>
+      <label class="check"><input type="checkbox" id="wkDark"> <span data-t="optWkDark"></span></label>
       <label class="check"><span data-t="optRepeat"></span>
         <select id="minRepeat"><option value="2">2</option><option value="3">3</option><option value="5">5</option></select></label>
       <div class="row gap">

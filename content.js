@@ -6,6 +6,19 @@
   const R = globalThis.WKCoachRender;
   const L = (o) => globalThis.WKL.L(o);
   const useLang = (res) => { if (res && res.lang) globalThis.WKL.set(res.lang); };
+
+  // Light or dark, from the setting (or the computer's own setting with "follow system").
+  let dark = false;
+  const applyTheme = () => {
+    for (const h of [host, rHost]) if (h) h.classList.toggle('dark', dark);
+    if (pageHost) pageHost.style.background = dark ? '#18181d' : '#f3f4f8';
+  };
+  const loadTheme = async () => {
+    try { const { settings: st } = await chrome.storage.local.get('settings'); dark = globalThis.WKL.isDark(st && st.theme); applyTheme(); } catch (e) { /* extension reloaded */ }
+  };
+  chrome.storage.onChanged.addListener((c) => { if (c.settings) loadTheme(); });
+  if (typeof matchMedia === 'function') matchMedia('(prefers-color-scheme: dark)').addEventListener('change', loadTheme);
+  loadTheme();
   let host = null, shadow = null, shownFor = '', sticky = false, lastKey = '', lastAt = 0, watchTimer = null;
 
   const headerChars = () => (document.querySelector('.character-header__characters')?.textContent || '').trim();
@@ -16,6 +29,7 @@
     host.id = 'wk-fejlcoach';
     host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483000;';
     shadow = host.attachShadow({ mode: 'open' });
+    host.classList.toggle('dark', dark);
     document.body.appendChild(host);
   }
 
@@ -34,16 +48,16 @@
     shadow.innerHTML = '';
     const style = document.createElement('style');
     style.textContent = R.css + `
-      .wrap { width: 420px; max-height: 70vh; overflow: auto; background: #fff; border-radius: 14px;
-        box-shadow: 0 12px 40px rgba(15,20,35,.28), 0 0 0 1px rgba(15,20,35,.08); animation: in .18s ease-out; }
+      .wrap { width: 420px; max-height: 70vh; overflow: auto; background: var(--k-card); color: var(--k-ink); border-radius: 14px;
+        box-shadow: 0 12px 40px var(--k-shadow), 0 0 0 1px var(--k-ring); animation: in .18s ease-out; }
       @keyframes in { from { transform: translateY(8px); opacity: 0 } }
       .head { display:flex; align-items:center; justify-content:space-between; padding: 10px 14px 0;
-        font: 600 12px -apple-system, sans-serif; color:#6a7186; }
-      .head button { all: unset; cursor: pointer; padding: 2px 6px; border-radius: 6px; color:#6a7186; font-size: 14px; }
-      .head button:hover { background:#eef0f5; }
-      .more { all: unset; display:block; cursor:pointer; padding: 0 14px 12px; font: 600 12px -apple-system, sans-serif; color:#1d4fb8; }
-      .foot { padding: 0 14px 12px; font: 12px -apple-system, sans-serif; color:#6a7186; }
-      .foot a { color:#1d4fb8; cursor:pointer; }`;
+        font: 600 12px -apple-system, sans-serif; color:var(--k-muted); }
+      .head button { all: unset; cursor: pointer; padding: 2px 6px; border-radius: 6px; color:var(--k-muted); font-size: 14px; }
+      .head button:hover { background:var(--k-hover); }
+      .more { all: unset; display:block; cursor:pointer; padding: 0 14px 12px; font: 600 12px -apple-system, sans-serif; color:var(--k-link); }
+      .foot { padding: 0 14px 12px; font: 12px -apple-system, sans-serif; color:var(--k-muted); }
+      .foot a { color:var(--k-link); cursor:pointer; }`;
     shadow.appendChild(style);
     const wrap = R.el('div', 'wrap');
     const head = R.el('div', 'head');
@@ -115,25 +129,25 @@
     shadow.innerHTML = '';
     const style = document.createElement('style');
     style.textContent = R.css + `
-      .brief { width: 360px; max-height: 75vh; overflow: auto; background: #fff; border-radius: 14px;
-        box-shadow: 0 12px 40px rgba(15,20,35,.28), 0 0 0 1px rgba(15,20,35,.08); animation: in .2s ease-out;
-        font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; color: #1f2430; }
+      .brief { width: 360px; max-height: 75vh; overflow: auto; background: var(--k-card); color: var(--k-ink); border-radius: 14px;
+        box-shadow: 0 12px 40px var(--k-shadow), 0 0 0 1px var(--k-ring); animation: in .2s ease-out;
+        font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; color: var(--k-ink); }
       @keyframes in { from { transform: translateY(8px); opacity: 0 } }
       .head { display:flex; align-items:center; justify-content:space-between; padding: 12px 14px 4px; }
       .head b { font-size: 15px; }
-      .head button { all: unset; cursor: pointer; padding: 2px 6px; border-radius: 6px; color:#6a7186; font-size: 14px; }
-      .head button:hover { background:#eef0f5; }
-      .sub { padding: 0 14px 6px; font-size: 12px; color: #6a7186; }
+      .head button { all: unset; cursor: pointer; padding: 2px 6px; border-radius: 6px; color:var(--k-muted); font-size: 14px; }
+      .head button:hover { background:var(--k-hover); }
+      .sub { padding: 0 14px 6px; font-size: 12px; color: var(--k-muted); }
       .it { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; gap: 10px; width: 100%;
-        padding: 9px 14px; border-top: 1px solid #eef0f5; cursor: pointer; }
-      .it:hover { background: #f6f7fa; }
+        padding: 9px 14px; border-top: 1px solid var(--k-line); cursor: pointer; }
+      .it:hover { background: var(--k-hover); }
       .jp { font: 700 24px/1.2 "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif; white-space: nowrap; color: #aa00ff; }
       .txt { min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
-      .txt s { color: #b3261e; }
-      .why { color: #6a7186; font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-      .n { color: #b3261e; font-weight: 700; font-size: 11px; margin-left: 4px; }
-      .foot { display:flex; justify-content: space-between; padding: 8px 14px 12px; border-top: 1px solid #eef0f5; font-size: 12px; }
-      .foot a { color:#1d4fb8; cursor:pointer; }`;
+      .txt s { color: var(--k-bad); }
+      .why { color: var(--k-muted); font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .n { color: var(--k-bad); font-weight: 700; font-size: 11px; margin-left: 4px; }
+      .foot { display:flex; justify-content: space-between; padding: 8px 14px 12px; border-top: 1px solid var(--k-line); font-size: 12px; }
+      .foot a { color:var(--k-link); cursor:pointer; }`;
     shadow.appendChild(style);
     const box = R.el('div', 'brief');
     const head = R.el('div', 'head');
@@ -200,12 +214,13 @@
     if (!pageHost || !pageHost.isConnected) {
       pageHost = document.createElement('div');
       pageHost.id = 'wk-fejlcoach-page';
-      pageHost.style.cssText = 'position:fixed;left:0;right:0;bottom:0;top:0;z-index:2147482000;background:#f3f4f8;border-top:1px solid #e3e6ee;';
+      pageHost.style.cssText = 'position:fixed;left:0;right:0;bottom:0;top:0;z-index:2147482000;background:#f3f4f8;border-top:1px solid rgba(128,128,128,.2);';
       pageFrame = document.createElement('iframe');
       pageFrame.title = 'WK Coach';
       pageFrame.style.cssText = 'border:0;width:100%;height:100%;display:block;';
       pageFrame.src = src;
       pageHost.appendChild(pageFrame);
+      applyTheme();
       document.body.appendChild(pageHost);
     } else if (pageFrame.src !== src) pageFrame.src = src;
     window.scrollTo(0, 0);
@@ -270,18 +285,19 @@
       rHost.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);z-index:2147482999;';
       window.addEventListener('resize', placeReminder);
       rShadow = rHost.attachShadow({ mode: 'open' });
+      rHost.classList.toggle('dark', dark);
       document.body.appendChild(rHost);
     }
     rShadow.innerHTML = '';
     const style = document.createElement('style');
-    style.textContent = `
-      .r { width: min(560px, calc(100vw - 32px)); box-sizing: border-box; background: #fffbea; border: 1px solid #f1dc8a; border-radius: 12px; padding: 10px 12px 10px 14px;
+    style.textContent = R.css + `
+      .r { width: min(560px, calc(100vw - 32px)); box-sizing: border-box; background: var(--k-note-bg); border: 1px solid var(--k-note-line); border-radius: 12px; padding: 10px 12px 10px 14px;
         box-shadow: 0 8px 28px rgba(15,20,35,.18); font: 14.5px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
-        color: #3d3410; animation: in .18s ease-out; }
+        color: var(--k-note-ink); animation: in .18s ease-out; }
       @keyframes in { from { transform: translateY(6px); opacity: 0 } }
       .h { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 12px;
-        text-transform: uppercase; letter-spacing: .04em; color: #8a6d00; margin-bottom: 4px; }
-      .h button { all: unset; cursor: pointer; font-size: 13px; padding: 0 4px; color: #8a6d00; }
+        text-transform: uppercase; letter-spacing: .04em; color: var(--k-note-head); margin-bottom: 4px; }
+      .h button { all: unset; cursor: pointer; font-size: 13px; padding: 0 4px; color: var(--k-note-head); }
       ul { margin: 0; padding-left: 16px; } li { margin: 3px 0; }`;
     rShadow.appendChild(style);
     const box = R.el('div', 'r');

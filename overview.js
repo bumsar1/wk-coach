@@ -26,6 +26,12 @@
   style.textContent = R.css;
   document.head.appendChild(style);
 
+  // Dark or light, straight away so the page doesn't flash white.
+  let themeSetting = 'light';
+  const applyTheme = () => document.documentElement.classList.toggle('dark', WKL.isDark(themeSetting));
+  chrome.storage.local.get('settings').then(({ settings: st }) => { themeSetting = (st && st.theme) || 'light'; applyTheme(); });
+  if (typeof matchMedia === 'function') matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
   const ago = (ts) => {
     if (!ts) return T('never');
     const m = Math.round((Date.now() - ts) / 60000);
@@ -237,6 +243,10 @@
     $('showLive').checked = data.settings.showLive;
     $('briefing').checked = data.settings.briefing !== false;
     $('preview').checked = data.settings.preview !== false;
+    $('wkDark').checked = data.settings.wkDark !== false;
+    $('theme').value = data.settings.theme || 'light';
+    themeSetting = data.settings.theme || 'light';
+    applyTheme();
     $('minRepeat').value = String(data.settings.minRepeat);
   }
 
@@ -323,6 +333,12 @@
     if (openId != null) openItem(openId);
   });
   $('sync').addEventListener('click', () => doSync(false));
+  $('theme').addEventListener('change', async (e) => {
+    themeSetting = e.target.value;
+    applyTheme();
+    await send({ type: 'setSettings', settings: { theme: themeSetting } });
+  });
+  $('wkDark').addEventListener('change', (e) => send({ type: 'setSettings', settings: { wkDark: e.target.checked } }));
   $('moreRecent').addEventListener('click', () => { recentLimit += 24; renderRecent(); });
   $('moreHistory').addEventListener('click', () => { historyAll = true; renderHistory(); });
   $('tokenForm').addEventListener('submit', async (e) => {

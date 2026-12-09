@@ -6,9 +6,20 @@
   const nth = (n) => L({ en: `${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'} time`, da: `${n}. gang` });
 
   const css = `
+  /* Light and dark colours. In a page: <html class="dark">. In a shadow root: the host gets class "dark". */
+  .wkc-vars, :host, :root {
+    --k-card: #fff; --k-ink: #333; --k-body: #444; --k-muted: #777; --k-line: #eee; --k-soft: #f7f7f7; --k-ring: #ececec;
+    --k-hover: #f6f6f6; --k-link: #0093dd; --k-bad: #e3002b; --k-bad-bg: #ffe5ea; --k-good-bg: #f1fadf; --k-good-ink: #3d6000;
+    --k-asked-bg: #faf3ff; --k-shadow: rgba(0,0,0,.28);
+    --k-note-bg: #fffbea; --k-note-line: #f1dc8a; --k-note-ink: #3d3410; --k-note-head: #8a6d00; }
+  :host(.dark), html.dark, .wkc-vars.dark {
+    --k-card: #23232a; --k-ink: #e8e8ee; --k-body: #cfcfd8; --k-muted: #9b9ba8; --k-line: #34343d; --k-soft: #2c2c34; --k-ring: #34343d;
+    --k-hover: #2c2c34; --k-link: #4fb8ff; --k-bad: #ff5c7a; --k-bad-bg: #4a1d28; --k-good-bg: #263619; --k-good-ink: #b8e36e;
+    --k-asked-bg: #2e2140; --k-shadow: rgba(0,0,0,.6);
+    --k-note-bg: #36301b; --k-note-line: #6b5a1e; --k-note-ink: #f1e7bd; --k-note-head: #e5c55c; color-scheme: dark; }
   .wkc-card { font: 14px/1.5 "Ubuntu", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif;
-    color: #333; background: #fff; border-radius: 8px; padding: 14px 16px;
-    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 0 0 1px #ececec; }
+    color: var(--k-ink); background: var(--k-card); border-radius: 8px; padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 0 0 1px var(--k-ring); }
   .wkc-card + .wkc-card { margin-top: 10px; }
   .wkc-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
   .wkc-label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; line-height: 1;
@@ -21,50 +32,50 @@
   .wkc-k-conj .wkc-label { background: #00a39b; }
   .wkc-k-conj .wkc-rule { border-color: #00a39b; margin-bottom: 6px; }
   .wkc-k-conj .wkc-title { font-size: 15px; margin-top: 8px; }
-  .wkc-repeat { font-size: 11px; font-weight: 700; line-height: 1; color: #e3002b; background: #ffe5ea; padding: 5px 8px 6px; border-radius: 4px; }
+  .wkc-repeat { font-size: 11px; font-weight: 700; line-height: 1; color: var(--k-bad); background: var(--k-bad-bg); padding: 5px 8px 6px; border-radius: 4px; }
   .wkc-title { font-size: 17px; font-weight: 700; margin: 8px 0 4px; }
-  .wkc-body { margin: 0 0 6px; color: #444; }
+  .wkc-body { margin: 0 0 6px; color: var(--k-body); }
   .wkc-rows { margin: 6px 0 8px; }
   .wkc-row { display: grid; grid-template-columns: minmax(48px, auto) 1fr; gap: 10px; align-items: start;
-    padding: 8px 0; border-top: 1px solid #eee; }
+    padding: 8px 0; border-top: 1px solid var(--k-line); }
   .wkc-row:first-child { border-top: 0; }
   .wkc-c { font-size: 24px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: #aa00ff;
     font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif; }
   .wkc-c.wkc-t-kanji { color: #ff00aa; }
   .wkc-c.wkc-t-radical { color: #00aaff; }
   .wkc-info { min-width: 0; overflow-wrap: anywhere; }
-  .wkc-r { color: #333; font-family: "Noto Sans JP", "Hiragino Sans", sans-serif; }
-  .wkc-m { color: #333; font-weight: 700; }
-  .wkc-tag { display: block; font-size: 12px; color: #777; }
-  .wkc-ex { display: block; font-size: 12px; color: #777; font-family: "Noto Sans JP", "Hiragino Sans", sans-serif; }
+  .wkc-r { color: var(--k-ink); font-family: "Noto Sans JP", "Hiragino Sans", sans-serif; }
+  .wkc-m { color: var(--k-ink); font-weight: 700; }
+  .wkc-tag { display: block; font-size: 12px; color: var(--k-muted); }
+  .wkc-ex { display: block; font-size: 12px; color: var(--k-muted); font-family: "Noto Sans JP", "Hiragino Sans", sans-serif; }
   .wkc-conj { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
-  .wkc-conj td, .wkc-conj th { padding: 4px 6px; border-top: 1px solid #eee; text-align: left; vertical-align: top; }
-  .wkc-conj th { font-weight: 600; color: #777; font-size: 12px; border-top: 0; }
+  .wkc-conj td, .wkc-conj th { padding: 4px 6px; border-top: 1px solid var(--k-line); text-align: left; vertical-align: top; }
+  .wkc-conj th { font-weight: 600; color: var(--k-muted); font-size: 12px; border-top: 0; }
   .wkc-conj .jp { font-family: "Hiragino Sans", sans-serif; font-size: 15px; }
-  .wkc-conj .rd { display: block; font-size: 11px; color: #777; }
-  .wkc-rule { background: #f7f7f7; border-left: 4px solid #999; padding: 9px 11px; border-radius: 4px; color: #444; font-size: 13px; }
+  .wkc-conj .rd { display: block; font-size: 11px; color: var(--k-muted); }
+  .wkc-rule { background: var(--k-soft); border-left: 4px solid #999; padding: 9px 11px; border-radius: 4px; color: var(--k-body); font-size: 13px; }
   .wkc-k-pair .wkc-rule { border-color: #aa00ff; }
   .wkc-k-look .wkc-rule { border-color: #ff00aa; }
   .wkc-k-okuri .wkc-rule, .wkc-k-kanjionly .wkc-rule, .wkc-k-same .wkc-rule, .wkc-k-syn .wkc-rule { border-color: #00aaff; }
   .wkc-k-read .wkc-rule, .wkc-k-onkun .wkc-rule, .wkc-k-irregular .wkc-rule { border-color: #f39c12; }
   .wkc-k-tip .wkc-rule { border-color: #555; }
-  .wkc-note { font-size: 12px; color: #777; margin-top: 6px; }
-  .wkc-guide .wkc-right { margin: 6px 0 10px; padding: 10px 12px; border-radius: 6px; background: #f1fadf; color: #3d6000; border-left: 4px solid #88cc00; }
+  .wkc-note { font-size: 12px; color: var(--k-muted); margin-top: 6px; }
+  .wkc-guide .wkc-right { margin: 6px 0 10px; padding: 10px 12px; border-radius: 6px; background: var(--k-good-bg); color: var(--k-good-ink); border-left: 4px solid #88cc00; }
   .wkc-guide .wkc-right b { font-size: 18px; }
-  .wkc-guide .wkc-right s { color: #e3002b; }
+  .wkc-guide .wkc-right s { color: var(--k-bad); }
   .wkc-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
-  .wkc-side { border: 2px solid #e5e5e5; border-radius: 6px; padding: 8px 10px; min-width: 0; }
-  .wkc-side.asked { border-color: #aa00ff; background: #faf3ff; }
-  .wkc-side .who { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #777; }
+  .wkc-side { border: 2px solid var(--k-line); border-radius: 6px; padding: 8px 10px; min-width: 0; }
+  .wkc-side.asked { border-color: #aa00ff; background: var(--k-asked-bg); }
+  .wkc-side .who { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--k-muted); }
   .wkc-side.asked .who { color: #aa00ff; }
   .wkc-side .big { font: 700 24px/1.25 "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif; color: #aa00ff; }
   .wkc-side .rd { font-family: "Noto Sans JP", "Hiragino Sans", sans-serif; }
   .wkc-side .mn { font-weight: 600; overflow-wrap: anywhere; }
   .wkc-side .tt { font-size: 12px; margin-top: 4px; }
-  .wkc-side .ex { font: 13px "Noto Sans JP", "Hiragino Sans", sans-serif; color: #444; margin-top: 2px; }
+  .wkc-side .ex { font: 13px "Noto Sans JP", "Hiragino Sans", sans-serif; color: var(--k-body); margin-top: 2px; }
   .wkc-steps { margin: 0 0 4px; padding-left: 18px; font-size: 13px; }
   .wkc-steps li { margin: 4px 0; }
-  .wkc-meta { font-size: 12px; color: #777; margin-top: 8px; padding-top: 8px; border-top: 1px solid #eee; }
+  .wkc-meta { font-size: 12px; color: var(--k-muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--k-line); }
   `;
 
   function el(tag, cls, text) {

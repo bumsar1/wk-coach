@@ -7,7 +7,7 @@ const MAX_LOG = 5000;
 const SUBJECTS_MAX_AGE = 7 * 24 * 3600e3;
 const STATS_MAX_AGE = 30 * 60e3;
 const DEFAULT_SETTINGS = { showLive: true, minRepeat: 2, briefing: true, preview: true, lang: 'en',
-  breakEnabled: false, breakInline: true, breakEvery: 60, breakCount: '5-10', breakMode: 'all', breakSites: '' };
+  theme: 'light', wkDark: true, breakEnabled: false, breakInline: true, breakEvery: 60, breakCount: '5-10', breakMode: 'all', breakSites: '' };
 
 let indexPromise = null;
 let syncing = null;

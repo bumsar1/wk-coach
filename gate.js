@@ -12,6 +12,14 @@
   const SKIP_AFTER = 60; // seconds before "skip this once" can be clicked
   let host = null, shadow = null, mediaTimer = null, skipTimer = null, shownAt = 0, quiz = null;
 
+  let dark = false;
+  const applyTheme = () => { if (host) host.classList.toggle('dark', dark); };
+  const loadTheme = async () => {
+    try { const { settings: st } = await chrome.storage.local.get('settings'); dark = WKL.isDark(st && st.theme); applyTheme(); } catch (e) {}
+  };
+  loadTheme();
+  if (typeof matchMedia === 'function') matchMedia('(prefers-color-scheme: dark)').addEventListener('change', loadTheme);
+
   const send = (msg) => chrome.runtime.sendMessage(msg).catch(() => null);
   const $ = (sel) => shadow.querySelector(sel);
 
@@ -79,12 +87,15 @@
   const pauseMedia = () => document.querySelectorAll('video, audio').forEach((m) => { try { m.pause(); } catch (e) {} });
 
   const CSS = `
-    :host { all: initial; }
+    :host { all: initial; --card: #fff; --ink: #333; --body: #555; --muted: #777; --faint: #999; --line: #ddd; --soft: #f7f7f7;
+      --chip: #f0f0f0; --chip-hover: #e6e6e6; --dot: #eee; --stripe: #e9e9e9; --stripe-ink: #555; }
+    :host(.dark) { --card: #23232a; --ink: #e8e8ee; --body: #c4c4ce; --muted: #9b9ba8; --faint: #7d7d89; --line: #3a3a44; --soft: #2c2c34;
+      --chip: #2f2f38; --chip-hover: #3a3a44; --dot: #34343d; --stripe: #2f2f38; --stripe-ink: #c4c4ce; color-scheme: dark; }
     .back { position: fixed; inset: 0; background: rgba(20,20,28,.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       display: grid; place-items: center; padding: 20px; animation: fade .25s ease-out; overflow: auto;
-      font: 15px/1.5 "Ubuntu", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif; color: #333; }
+      font: 15px/1.5 "Ubuntu", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif; color: var(--ink); }
     @keyframes fade { from { opacity: 0 } }
-    .card { width: min(500px, 100%); background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.4);
+    .card { width: min(500px, 100%); background: var(--card); color: var(--ink); border-radius: 10px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.4);
       animation: pop .3s cubic-bezier(.2,1.3,.5,1); }
     @keyframes pop { from { transform: scale(.92); opacity: 0 } }
     .top { position: relative; background: #aa00ff; color: #fff; box-shadow: inset 0 -5px 0 #9300dd; text-align: center; padding: 26px 20px 24px; transition: background .2s; }
@@ -96,39 +107,40 @@
     .quizzing .jp { font-size: 64px; padding: 6px 0; }
     .title { font-size: 21px; font-weight: 700; margin-top: 8px; }
     .quizzing .title { display: none; }
-    .qtype { text-align: center; font-weight: 700; padding: 8px; font-size: 15px; background: #e9e9e9; color: #555; border-bottom: 1px solid #ddd; }
+    .qtype { text-align: center; font-weight: 700; padding: 8px; font-size: 15px; background: var(--stripe); color: var(--stripe-ink); border-bottom: 1px solid var(--line); }
     .qtype.reading { background: #333; color: #fff; border-color: #222; }
+    :host(.dark) .qtype.reading { background: #0e0e12; border-color: #000; }
     .qtype b { text-transform: capitalize; }
     .body { padding: 20px 24px 22px; text-align: center; }
-    .body p.msg { margin: 0 0 16px; color: #555; }
+    .body p.msg { margin: 0 0 16px; color: var(--body); }
     .answer { display: block; box-sizing: border-box; width: 100%; font: 22px/1.3 "Noto Sans JP", "Hiragino Sans", -apple-system, sans-serif; text-align: center;
-      padding: 12px; border: 2px solid #ddd; border-radius: 6px; outline: none; background: #fff; color: #333; transition: background .15s; }
+      padding: 12px; border: 2px solid var(--line); border-radius: 6px; outline: none; background: var(--card); color: var(--ink); transition: background .15s; }
     .answer:focus { border-color: #0093dd; }
     .answer.correct { background: #88cc00; border-color: #77b300; color: #fff; }
     .answer.wrong { background: #ff0033; border-color: #dd002c; color: #fff; }
     .answer.shake { animation: shake .35s; }
     @keyframes shake { 20%, 60% { transform: translateX(-8px) } 40%, 80% { transform: translateX(8px) } }
-    .note { min-height: 20px; margin: 10px 0 4px; font-size: 13px; color: #777; }
-    .reveal { text-align: left; margin: 12px 0 4px; padding: 10px 12px; background: #f7f7f7; border-radius: 6px; font-size: 13px; color: #444; }
-    .reveal .want { font-size: 17px; font-weight: 700; color: #333; font-family: "Noto Sans JP", "Hiragino Sans", -apple-system, sans-serif; }
+    .note { min-height: 20px; margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+    .reveal { text-align: left; margin: 12px 0 4px; padding: 10px 12px; background: var(--soft); border-radius: 6px; font-size: 13px; color: var(--body); }
+    .reveal .want { font-size: 17px; font-weight: 700; color: var(--ink); font-family: "Noto Sans JP", "Hiragino Sans", -apple-system, sans-serif; }
     .reveal .tag { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: #aa00ff;
       padding: 3px 6px; border-radius: 3px; margin: 8px 6px 2px 0; }
     .reveal .rule { display: block; margin-top: 4px; }
     .dots { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 16px 0 8px; }
-    .dot { width: 22px; height: 22px; border-radius: 4px; background: #eee; box-shadow: inset 0 -3px 0 rgba(0,0,0,.08); transition: background .3s; }
+    .dot { width: 22px; height: 22px; border-radius: 4px; background: var(--dot); box-shadow: inset 0 -3px 0 rgba(0,0,0,.08); transition: background .3s; }
     .dot.on { background: #ff00aa; box-shadow: inset 0 -3px 0 #dd0093; }
-    .count { font-size: 12px; font-weight: 700; color: #777; margin-bottom: 16px; text-transform: uppercase; letter-spacing: .05em; }
+    .count { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 16px; text-transform: uppercase; letter-spacing: .05em; }
     .go { all: unset; cursor: pointer; display: block; box-sizing: border-box; width: 100%; padding: 14px; border-radius: 6px; font-weight: 700; font-size: 16px;
       background: #0093dd; color: #fff; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); }
     .go:hover { background: #0085c8; }
-    .links { margin-top: 14px; font-size: 12px; color: #999; display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+    .links { margin-top: 14px; font-size: 12px; color: var(--faint); display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
     .links button { all: unset; cursor: pointer; }
     .links button[disabled] { cursor: default; }
-    .links button:not([disabled]):hover { color: #555; text-decoration: underline; }
-    .hint { font-size: 12px; color: #999; margin-top: 8px; }
+    .links button:not([disabled]):hover { color: var(--body); text-decoration: underline; }
+    .hint { font-size: 12px; color: var(--faint); margin-top: 8px; }
     .play { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 7px 12px; border-radius: 999px;
-      background: #f0f0f0; color: #555; font-size: 13px; font-weight: 700; box-shadow: inset 0 -2px 0 rgba(0,0,0,.08); }
-    .play:hover { background: #e6e6e6; }
+      background: var(--chip); color: var(--body); font-size: 13px; font-weight: 700; box-shadow: inset 0 -2px 0 rgba(0,0,0,.08); }
+    .play:hover { background: var(--chip-hover); }
     .play.on { background: #aa00ff; color: #fff; box-shadow: inset 0 -2px 0 #9300dd; }
     [hidden] { display: none !important; }`;
 
@@ -136,6 +148,7 @@
     host = document.createElement('div');
     host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;';
     shadow = host.attachShadow({ mode: 'closed' });
+    applyTheme();
     shadow.innerHTML = `<style>${CSS}</style><div class="back"><div class="card">
       <div class="top"><div class="label"></div><div class="jp">休憩</div><div class="title"></div></div>
       <div class="qtype" hidden></div>
@@ -380,7 +393,7 @@
     setTimeout(remove, 1600);
   }
 
-  chrome.storage.onChanged.addListener((c) => { if (c.gate) check(); });
+  chrome.storage.onChanged.addListener((c) => { if (c.gate) check(); if (c.settings) loadTheme(); });
   document.addEventListener('visibilitychange', check);
   setInterval(check, 60e3);
   check();
