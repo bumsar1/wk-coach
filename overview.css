@@ -194,8 +194,10 @@ html.dark .logo { box-shadow: inset 0 -3px 0 rgba(0,0,0,.2), 0 0 0 1px #3a3a44; 
 /* ── friends ── */
 .small-link { margin: 0 0 0 auto; font-size: 13px; }
 .ftable-wrap { overflow-x: auto; margin-top: 16px; }
-.ftable { border-collapse: collapse; font-size: 14px; min-width: min(100%, 460px); }
-.ftable th:not(.rlabel):not(:first-child), .ftable td { min-width: 120px; }
+.ftable { border-collapse: collapse; font-size: 14px; width: 100%; }
+/* The labels take a fixed share; the people split the rest and sit centred under their names. */
+.ftable tr:first-child th:first-child, .ftable th.rlabel { width: 30%; min-width: 180px; }
+.ftable tr th:not(.rlabel):not(:first-child), .ftable tr td { min-width: 110px; text-align: center; }
 .ftable th, .ftable td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .ftable tr:first-child th { vertical-align: bottom; border-bottom: 2px solid var(--line); }
 .ftable th.rlabel { text-align: left; font-weight: 400; color: var(--body); }
