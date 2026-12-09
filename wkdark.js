@@ -54,7 +54,7 @@
     if (!c) return color;
     const [r, g, b, a] = c;
     let [h, s, l] = rgbToHsl(r, g, b);
-    const isText = /(^|-)(text|icon|ink|font|foreground)(-|$)/.test(name);
+    const isText = /(^|-)(text|icon|ink|font|foreground)(-|$)/.test(name) && !/shadow/.test(name);
     if (a < 1 && l < 0.2) return color;                  // shadows stay dark
     if (s > 0.45 && l > 0.3 && l < 0.72) return color;   // the strong WaniKani colours stay
     if (isText && l > 0.85) return color;                // light text already sits on a dark or coloured background
@@ -72,7 +72,8 @@
   function collect() {
     const cs = getComputedStyle(root);
     for (const p of Array.from(cs)) {
-      if (!p.startsWith('--color-') || original.has(p)) continue;
+      // Colours, and WaniKani's text shadows (a white "--text-shadow-light" makes light text blurry).
+      if (!(p.startsWith('--color-') || /shadow/.test(p)) || original.has(p)) continue;
       original.set(p, cs.getPropertyValue(p).trim());
     }
   }
@@ -93,6 +94,82 @@
     setNames.clear();
   }
 
+  // ── leftovers: things WaniKani colours directly, or with variables set on the element itself ──
+  // We look at what each element actually shows and darken only light backgrounds, light
+  // borders, white glows and dark-grey text. Our own changes are inline on the element and
+  // are redone whenever WaniKani changes an element's state (answer right/wrong, menus…).
+  const touched = new Map(); // element → properties we set
+  const lum = (c) => { const p = parse(c); return p ? [rgbToHsl(p[0], p[1], p[2]), p[3]] : null; };
+  const isLight = (c, minAlpha) => { const x = lum(c); return !!x && x[1] >= (minAlpha || 0.3) && x[0][2] > 0.82; };
+  const anyLight = (v) => (v.match(COLOR) || []).some((m) => isLight(NAMED[m.toLowerCase()] || m, 0.2));
+  const SKIP = /^(IMG|SVG|PATH|G|USE|VIDEO|CANVAS|IFRAME|SCRIPT|STYLE|PICTURE|SOURCE|BR|HTML|HEAD|META|LINK)$/i;
+  const ours = (el) => !!(el.closest && el.closest('#wk-fejlcoach, #wk-fejlcoach-reminder, #wk-fejlcoach-page'));
+
+  function fixEl(el) {
+    if (SKIP.test(el.tagName) || ours(el)) return;
+    const cs = getComputedStyle(el);
+    const set = [];
+    const put = (prop, val) => { el.style.setProperty(prop, val, 'important'); set.push(prop); };
+    if (isLight(cs.backgroundColor)) put('background-color', darken('', cs.backgroundColor));
+    if (cs.backgroundImage.includes('gradient') && anyLight(cs.backgroundImage)) put('background-image', darkValue('', cs.backgroundImage));
+    if (cs.boxShadow !== 'none' && anyLight(cs.boxShadow)) put('box-shadow', darkValue('', cs.boxShadow));
+    if (cs.textShadow !== 'none' && anyLight(cs.textShadow)) put('text-shadow', darkValue('', cs.textShadow));
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      if (parseFloat(cs.getPropertyValue(`border-${side}-width`)) > 0 && isLight(cs.getPropertyValue(`border-${side}-color`))) {
+        put(`border-${side}-color`, darken('', cs.getPropertyValue(`border-${side}-color`)));
+      }
+    }
+    const t = lum(cs.color);
+    if (t && t[0][2] < 0.35 && t[0][1] < 0.4) put('color', darken('', cs.color));
+    if (set.length) touched.set(el, set);
+  }
+  function unfix(el) {
+    const set = touched.get(el);
+    if (!set) return;
+    for (const p of set) el.style.removeProperty(p);
+    touched.delete(el);
+  }
+  function sweep(rootEl) {
+    if (!on || !rootEl) return;
+    if (rootEl.nodeType === 1) fixEl(rootEl);
+    if (rootEl.querySelectorAll) rootEl.querySelectorAll('*').forEach(fixEl);
+  }
+  function unsweepAll() { for (const el of [...touched.keys()]) unfix(el); }
+
+  // Watch for new content and state changes, handled together once per frame.
+  const pendingAdd = new Set(), pendingState = new Set();
+  let frame = 0;
+  function flush() {
+    frame = 0;
+    if (!on) { pendingAdd.clear(); pendingState.clear(); return; }
+    // An element whose state changed: undo our changes in its part of the page, then look again.
+    for (const el of pendingState) {
+      if (!el.isConnected) continue;
+      for (const t of [...touched.keys()]) if (el === t || el.contains(t)) unfix(t);
+      pendingAdd.add(el);
+    }
+    pendingState.clear();
+    for (const el of pendingAdd) if (el.isConnected) sweep(el);
+    pendingAdd.clear();
+  }
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(flush); };
+  const observer = new MutationObserver((list) => {
+    for (const m of list) {
+      if (m.type === 'childList') m.addedNodes.forEach((n) => { if (n.nodeType === 1 && !ours(n)) pendingAdd.add(n); });
+      else if (m.target.nodeType === 1 && !ours(m.target)) pendingState.add(m.target);
+    }
+    if (pendingAdd.size || pendingState.size) schedule();
+  });
+  function watch() {
+    observer.disconnect();
+    if (!on || !document.body) return;
+    observer.observe(document.body, {
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ['class', 'correct', 'incorrect', 'hidden', 'open', 'disabled', 'aria-selected', 'aria-expanded', 'aria-pressed', 'data-state', 'data-active'],
+    });
+  }
+  function fullPass() { if (!on) return; apply(); unsweepAll(); sweep(document.body); watch(); }
+
   // A few things WaniKani colours directly instead of through a variable.
   const BASE = `
     html.wkc-dark { color-scheme: dark; background: #18181d; }
@@ -109,18 +186,19 @@
     let st = {};
     try { ({ settings: st = {} } = await chrome.storage.local.get('settings')); } catch (e) { return; }
     const want = st.wkDark !== false && WKL.isDark(st.theme);
-    if (want === on) { if (on) { setBase(); apply(); } return; }
+    if (want === on) { if (on) { setBase(); if (document.body) fullPass(); } return; }
     on = want;
     root.classList.toggle('wkc-dark', on);
-    if (on) { setBase(); apply(); } else { clear(); if (baseStyle) baseStyle.remove(); }
+    if (on) { setBase(); if (document.body) fullPass(); else apply(); }
+    else { clear(); unsweepAll(); observer.disconnect(); if (baseStyle) baseStyle.remove(); }
   }
 
   // Before anything is drawn: a dark background, so there is no white flash.
   update();
   // Stylesheets are loaded by now; WaniKani's Turbo navigation keeps <html> but can add stylesheets.
-  document.addEventListener('DOMContentLoaded', () => { if (on) { setBase(); apply(); } });
-  window.addEventListener('load', () => { if (on) apply(); });
-  document.addEventListener('turbo:load', () => { if (on) { setBase(); apply(); } });
+  document.addEventListener('DOMContentLoaded', () => { if (on) { setBase(); fullPass(); } });
+  window.addEventListener('load', () => { if (on) fullPass(); });
+  document.addEventListener('turbo:load', () => { if (on) { setBase(); fullPass(); } });
   document.addEventListener('turbo:render', () => { if (on) setBase(); });
   chrome.storage.onChanged.addListener((c) => { if (c.settings) update(); });
   if (typeof matchMedia === 'function') matchMedia('(prefers-color-scheme: dark)').addEventListener('change', update);

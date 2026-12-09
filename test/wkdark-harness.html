@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Fake WaniKani for dark mode</title>
+<script>
+// Stand-ins: dark mode on.
+window.chrome = { storage: { local: { get: async () => ({ settings: { theme: 'dark', wkDark: true } }) }, onChanged: { addListener() {} } } };
+</script>
+<script src="../i18n.js"></script>
+<script>document.write('<script src="../wkdark.js?v=' + Date.now() + '"><\/script>');</script>
+<style>
+  /* Like WaniKani: colours through variables … */
+  :root { --color-app-background: #F4F4F4; --color-text: #333; --color-header-background: #FFF;
+    --text-shadow-light: 0 1px 0 #FFF; --color-quiz-input-background: #FFF; --color-quiz-correct-background: #88CC00; }
+  body { margin: 0; font: 16px -apple-system, sans-serif; background: var(--color-app-background); color: var(--color-text); }
+  .nav { display: flex; gap: 40px; padding: 24px 60px; background: var(--color-header-background); border-bottom: 1px solid #ddd; }
+  .nav a { color: var(--color-text); text-decoration: none; text-shadow: var(--text-shadow-light); font-size: 20px; }
+  .head { background: linear-gradient(#a0f, #9300dd); color: #fff; text-align: center; font-size: 60px; padding: 20px; }
+  .wrap { padding: 12px; }
+  .input { display: block; width: 100%; box-sizing: border-box; padding: 12px; font-size: 20px; text-align: center; border: 2px solid #ddd;
+    background: var(--color-quiz-input-background); color: var(--color-text); }
+  .container[correct="true"] .input { background: var(--color-quiz-correct-background); color: #fff; }
+  /* … and some colours set directly, like the review buttons */
+  .buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 10px; }
+  .btn { background: linear-gradient(#fff, #f4f4f4); box-shadow: 0 0 6px #fff, 0 2px 0 #ddd; border: 1px solid #eee; padding: 12px; text-align: center; color: #888; }
+</style></head><body>
+<div class="nav"><a>Levels</a><a>Radicals</a><a>Kanji</a><a>Vocabulary</a><a>Help</a></div>
+<div class="head">場所</div>
+<div class="wrap">
+  <div class="container"><input class="input" placeholder="答え"></div>
+  <div class="buttons"><div class="btn">◷</div><div class="btn">✓</div><div class="btn">◉</div><div class="btn">ひ</div><div class="btn">◀</div></div>
+  <p><button onclick="document.querySelector('.container').setAttribute('correct','true')">Answer correctly</button></p>
+</div>
+</body></html>
