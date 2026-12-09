@@ -91,6 +91,14 @@ It installs a small helper in `~/Library/Application Support/WK Coach/` that
 Brave/Chrome may start for WK Coach only (native messaging); it does nothing
 but update the folder WK Coach was installed from.
 
+**Windows, one button:** the same with **`Install updater (Windows).bat`**
+(if Windows warns: More info → Run anyway). The helper goes in
+`%LOCALAPPDATA%\WK Coach\` and is registered for Brave, Chrome and Edge.
+
+Both installers look up the ID the browser gave WK Coach in the browser's own
+settings, and print it at the end; it should match the ID shown in
+`brave://extensions`.
+
 **Otherwise:** double-click **`update.bat`** (Windows) or **`update.command`** (Mac) in the
 WK Coach folder. It fetches the newest version from GitHub into the same
 folder (with `git pull` if the folder is a git clone, otherwise as a zip).
@@ -110,7 +118,7 @@ notice when a new version is out.
 - `wkdark.js` — dark mode for wanikani.com.
 - `gate.js`, `offscreen.*` — the review break and its audio.
 - `overview.*` — the overview page. `popup.*` — the toolbar popup.
-- `tools/updater-host.sh` — the Mac update helper (installed by `Install updater (Mac).command`).
+- `tools/updater-host.sh`, `tools/updater-host.ps1`, `tools/install-updater.ps1` — the update helpers for Mac and Windows (installed by the two `Install updater` files).
 
 ## Tests
 

@@ -7,8 +7,19 @@ DIR="$(pwd -P)"
 NAME="dk.wkcoach.updater"
 HOSTDIR="$HOME/Library/Application Support/WK Coach"
 
-# Brave gives an extension loaded from a folder an ID made from that folder's path.
-ID=$(printf %s "$DIR" | shasum -a 256 | cut -c1-32 | tr 0-9a-f a-p)
+# Which ID did the browser give WK Coach? Look it up in each browser's settings (an
+# extension loaded from a folder is listed with that folder's path), and also work it
+# out the way Chromium does: SHA-256 of the path, first 32 hex digits as letters a-p.
+IDS=$(printf %s "$DIR" | shasum -a 256 | cut -c1-32 | tr 0-9a-f a-p)
+for f in "$HOME/Library/Application Support/"{BraveSoftware/Brave-Browser,Google/Chrome,Chromium,"Microsoft Edge","Arc/User Data",Vivaldi}/*/{"Secure Preferences",Preferences}(N); do
+  found=$(WANT="$DIR" perl -0777 -ne '
+    my $w = quotemeta($ENV{WANT}); $w =~ s{\\/}{(?:\\\\/|/)}g;
+    while (/"path":"$w"/g) { my $pre = substr($_, 0, pos($_)); my @ids = ($pre =~ /"([a-p]{32})":\{/g); print "$ids[-1]\n" if @ids; }
+  ' "$f" 2>/dev/null)
+  for id in ${(f)found}; do [[ " $IDS " == *" $id "* ]] || IDS="$IDS $id"; done
+done
+ORIGINS=""
+for id in ${=IDS}; do ORIGINS="$ORIGINS${ORIGINS:+, }\"chrome-extension://$id/\""; done
 
 mkdir -p "$HOSTDIR"
 cp tools/updater-host.sh "$HOSTDIR/updater.sh"
@@ -20,7 +31,7 @@ JSON="{
   \"description\": \"WK Coach updater\",
   \"path\": \"$HOSTDIR/updater.sh\",
   \"type\": \"stdio\",
-  \"allowed_origins\": [\"chrome-extension://$ID/\"]
+  \"allowed_origins\": [$ORIGINS]
 }"
 
 # Every Chromium browser that is on this Mac.
@@ -41,6 +52,6 @@ else
   echo "Press the reload arrow on WK Coach in brave://extensions once,"
   echo "then use 'Update now' in WK Coach from now on."
   echo
-  echo "(Extension ID this was set up for: $ID)"
+  echo "(Set up for extension ID: $IDS)"
 fi
 echo

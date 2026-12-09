@@ -92,6 +92,7 @@ globalThis.WKC_TEXT = {
   updating: { en: 'Updating…', da: 'Opdaterer…' },
   updateHelperOk: { en: 'One click: downloads it and reloads WK Coach.', da: 'Ét klik: henter den og genindlæser WK Coach.' },
   updateHowMac: { en: 'One-time setup so this becomes a single button: double-click <code>Install updater (Mac).command</code> in the WK Coach folder (if macOS refuses: right-click → Open), then press ↻ on WK Coach in brave://extensions. Until then: double-click <code>update.command</code> and click the button.', da: 'Engangs-opsætning, så det bliver én knap: dobbeltklik <code>Install updater (Mac).command</code> i WK Coach-mappen (hvis macOS nægter: højreklik → Åbn), og tryk ↻ på WK Coach i brave://extensions. Indtil da: dobbeltklik <code>update.command</code> og tryk på knappen.' },
+  updateHowWin: { en: 'One-time setup so this becomes a single button: double-click <code>Install updater (Windows).bat</code> in the WK Coach folder (if Windows warns: More info → Run anyway), then press ↻ on WK Coach in brave://extensions. Until then: double-click <code>update.bat</code> and click the button.', da: 'Engangs-opsætning, så det bliver én knap: dobbeltklik <code>Install updater (Windows).bat</code> i WK Coach-mappen (hvis Windows advarer: Flere oplysninger → Kør alligevel), og tryk ↻ på WK Coach i brave://extensions. Indtil da: dobbeltklik <code>update.bat</code> og tryk på knappen.' },
   updateReload: { en: 'Load the new version', da: 'Indlæs den nye version' },
   themeLight: { en: '☀︎ Light', da: '☀︎ Lys' },
   themeDark: { en: '☾ Dark', da: '☾ Mørk' },

@@ -583,10 +583,10 @@
     $('updateVer').textContent = `${u.current} → ${u.latest}`;
     $('update').hidden = false;
     const h = await send({ type: 'updaterState' });
-    const mac = /Mac/i.test(navigator.platform || '');
+    const plat = navigator.platform || '';
     $('selfUpdate').hidden = !h.installed;
     $('reloadExt').hidden = !!h.installed;
-    $('updateHow').innerHTML = h.installed ? T('updateHelperOk') : mac ? T('updateHowMac') : T('updateHow');
+    $('updateHow').innerHTML = h.installed ? T('updateHelperOk') : /Mac/i.test(plat) ? T('updateHowMac') : /Win/i.test(plat) ? T('updateHowWin') : T('updateHow');
   }
   $('selfUpdate').addEventListener('click', async () => {
     const b = $('selfUpdate');
