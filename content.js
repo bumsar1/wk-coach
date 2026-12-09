@@ -215,6 +215,8 @@
   window.addEventListener('message', (e) => {
     if (!pageFrame || e.source !== pageFrame.contentWindow) return;
     if (e.data && e.data.source === 'wk-fejlcoach-page' && e.data.type === 'close') closePage();
+    // The extension is about to reload itself with a new version: reload WaniKani too.
+    if (e.data && e.data.source === 'wk-fejlcoach-page' && e.data.type === 'reloadSoon') setTimeout(() => location.reload(), 900);
   });
   window.addEventListener('hashchange', syncPage);
   window.addEventListener('resize', placePage);
@@ -330,7 +332,13 @@
     if (e.source !== window || !e.data || e.data.source !== TAG) return;
     const msg = e.data;
     if (msg.kind === 'next') { lastKey = ''; return hide(); }
-    if (msg.kind === 'answer') hideReminder();
+    if (msg.kind === 'answer') {
+      hideReminder();
+      // Counts toward a review break. Only real reviews, not lessons.
+      if (/\/subjects\/review/.test(location.pathname)) {
+        chrome.runtime.sendMessage({ type: 'reviewed', id: msg.subject && msg.subject.id, c: msg.subject && msg.subject.characters }).catch(() => {});
+      }
+    }
     if (msg.kind !== 'answer' || msg.action !== 'fail') return;
     // The same failure can arrive from the event and the DOM fallback.
     const key = (msg.subject.characters || '') + '|' + msg.questionType;

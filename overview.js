@@ -240,11 +240,66 @@
     $('minRepeat').value = String(data.settings.minRepeat);
   }
 
+  // ── review breaks ──
+  const dur = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? T('inMin', { n: m }) : (Math.round(m / 6) / 10) + ' h'; };
+  async function renderBreak() {
+    const s = data.settings;
+    $('breakEnabled').checked = !!s.breakEnabled;
+    $('breakEvery').value = String(s.breakEvery);
+    $('breakCount').value = s.breakCount;
+    $('breakMode').value = s.breakMode;
+    if (document.activeElement !== $('breakSites')) $('breakSites').value = s.breakSites || '';
+    $('breakSitesLabel').textContent = T(s.breakMode === 'only' ? 'breakSitesOnly' : 'breakSitesAll');
+    $('breakSites').placeholder = s.breakMode === 'only' ? 'youtube.com\nreddit.com\ntwitch.tv' : 'mail.google.com\nteams.microsoft.com';
+    $('breakOpts').classList.toggle('off', !s.breakEnabled);
+    $('breakState').textContent = s.breakEnabled ? T('breakOn') : '';
+    $('breakState').classList.toggle('on', !!s.breakEnabled);
+    const st = await send({ type: 'gateState' });
+    const g = (st && st.gate) || {};
+    $('breakPerm').hidden = !(s.breakEnabled && st && !st.permission);
+    let next = '';
+    if (s.breakEnabled && g.active) next = T('breakActive', { d: g.done.length, n: g.need });
+    else if (s.breakEnabled && g.dueAt) next = g.dueAt <= Date.now() ? T('breakTried') : T('breakNext', { t: dur(g.dueAt - Date.now()) });
+    $('breakNext').textContent = next;
+  }
+  const saveBreak = async (settings) => { await send({ type: 'setSettings', settings }); Object.assign(data.settings, settings); renderBreak(); };
+
+  $('breakEnabled').addEventListener('change', async (e) => {
+    const on = e.target.checked;
+    if (on && chrome.permissions && chrome.permissions.request) {
+      // Brave asks "allow on all sites?" — the break has to be able to show up anywhere.
+      let ok = false, failed = false;
+      try { ok = await chrome.permissions.request({ origins: ['<all_urls>'] }); } catch (err) { failed = true; }
+      if (failed) { chrome.tabs.create({ url: chrome.runtime.getURL('overview.html#breaks') }); }
+      if (!ok) { e.target.checked = false; $('breakPerm').hidden = failed; return; }
+    }
+    await saveBreak({ breakEnabled: on });
+  });
+  $('breakEvery').addEventListener('change', (e) => saveBreak({ breakEvery: Number(e.target.value) }));
+  $('breakCount').addEventListener('change', (e) => saveBreak({ breakCount: e.target.value }));
+  $('breakMode').addEventListener('change', (e) => saveBreak({ breakMode: e.target.value }));
+  $('breakSites').addEventListener('change', (e) => saveBreak({ breakSites: e.target.value }));
+  $('breakNow').addEventListener('click', async () => { await send({ type: 'breakNow' }); renderBreak(); });
+  setInterval(() => { if (data && !document.hidden) renderBreak(); }, 30e3);
+
+  // ── new version on GitHub ──
+  async function checkUpdate() {
+    const u = await send({ type: 'checkUpdate' });
+    if (!u || !u.available) { $('update').hidden = true; return; }
+    $('updateVer').textContent = `${u.current} → ${u.latest}`;
+    $('update').hidden = false;
+  }
+  $('reloadExt').addEventListener('click', async () => {
+    if (EMBED) window.parent.postMessage({ source: 'wk-fejlcoach-page', type: 'reloadSoon' }, '*');
+    await send({ type: 'reloadExtension' });
+    setTimeout(() => location.reload(), 1200);
+  });
+
   async function load() {
     data = await send({ type: 'overview' });
     WKL.set(data.lang || data.settings.lang);
     applyStatic();
-    renderStatus(); renderRecent(); renderRepeat(); renderHistory(); renderSettings();
+    renderStatus(); renderRecent(); renderRepeat(); renderHistory(); renderSettings(); renderBreak();
     return data;
   }
 
@@ -293,11 +348,16 @@
     load();
   });
 
-  const fromHash = () => { const m = /item=(\d+)/.exec(location.hash); if (m) openItem(Number(m[1])); };
+  const fromHash = () => {
+    const m = /item=(\d+)/.exec(location.hash);
+    if (m) openItem(Number(m[1]));
+    if (location.hash === '#breaks') { $('breakBox').open = true; $('breakPanel').scrollIntoView({ block: 'start' }); }
+  };
   window.addEventListener('hashchange', fromHash);
 
   load().then((d) => {
     fromHash();
+    checkUpdate();
     if (d.status.hasToken && (!d.status.statsAt || Date.now() - d.status.statsAt > 30 * 60e3)) doSync(false);
   });
 })();

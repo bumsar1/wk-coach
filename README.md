@@ -33,6 +33,11 @@ What it does:
   Patterns you keep hitting, and the ones WaniKani's own statistics show, are
   listed below.
 
+- **Review breaks** (off until you turn them on): now and then WK Coach stops you
+  on another website and only lets you continue once you've done 3–15 reviews.
+  It only happens when you have reviews waiting. You choose roughly how often,
+  how many, and which sites. After 60 seconds you can skip it once.
+
 ## Install
 
 1. Open `brave://extensions` (or `chrome://extensions`).
@@ -42,6 +47,19 @@ What it does:
    wanikani.com → Settings → API Tokens (leave every box unticked).
 
 The token is stored only in the browser and only sent to `api.wanikani.com`.
+
+Review breaks need Brave's OK to run on other websites; it asks when you turn
+them on. Nothing is read or sent from those sites; only the site's name is
+checked against your list.
+
+## Update
+
+Double-click **`update.bat`** (Windows) or **`update.command`** (Mac) in the
+WK Coach folder. It fetches the newest version from GitHub into the same
+folder (with `git pull` if the folder is a git clone, otherwise as a zip).
+Then click **Load the new version** on the overview, or ↻ in
+`brave://extensions`. Your settings and mistakes stay. The overview shows a
+notice when a new version is out.
 
 ## Files
 

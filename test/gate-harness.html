@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Some other website</title>
+<style>body{margin:0;font:16px -apple-system,sans-serif;background:#fff}.bar{background:#c00;color:#fff;padding:16px 28px;font-weight:700}main{max-width:700px;margin:30px auto;line-height:1.7}</style>
+<script>
+// Cache-busting so edits show up on reload.
+const v = '?v=' + Date.now();
+for (const f of ['test/mock-chrome.js', 'i18n.js', 'engine.js', 'background.js']) document.write('<script src="../' + f + v + '"><\/script>');
+</script>
+</head><body>
+<div class="bar">VideoTube (a fake website)</div>
+<main><h1>Some video page</h1><p>Lorem ipsum dolor sit amet. This stands in for any website.</p><input placeholder="type here"></main>
+<script>document.write('<script src="../gate.js' + v + '"><\/script>');</script>
+</body></html>

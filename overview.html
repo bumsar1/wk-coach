@@ -17,6 +17,10 @@
 </header>
 
 <main>
+  <div id="update" class="update" hidden>
+    <div><b data-t="updateTitle"></b> <span id="updateVer" class="muted"></span><div class="small" data-t="updateHow"></div></div>
+    <button id="reloadExt" class="btn primary" data-t="updateReload"></button>
+  </div>
   <section id="setup" class="panel" hidden>
     <h2 data-t="setupTitle"></h2>
     <p data-t="setupIntro"></p>
@@ -53,6 +57,26 @@
       <div id="filters" class="chips"></div>
       <div id="history" class="grid"></div>
       <button id="moreHistory" class="link" hidden data-t="showAll"></button>
+    </details>
+  </section>
+
+  <section class="panel" id="breakPanel">
+    <details id="breakBox">
+      <summary><h2 data-t="breakTitle"></h2><span id="breakState" class="count"></span></summary>
+      <p class="muted small" data-t="breakIntro"></p>
+      <label class="check"><input type="checkbox" id="breakEnabled"> <span data-t="optBreak"></span></label>
+      <p id="breakPerm" class="small wrong" hidden data-t="breakPerm"></p>
+      <div id="breakOpts" class="break-opts">
+        <label><span data-t="breakEvery"></span>
+          <select id="breakEvery"><option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option><option value="180">3 h</option></select></label>
+        <label><span data-t="breakCount"></span>
+          <select id="breakCount"><option value="3-5">3–5</option><option value="5-10">5–10</option><option value="10-15">10–15</option></select></label>
+        <label><span data-t="breakMode"></span>
+          <select id="breakMode"><option value="all" data-t="breakModeAll"></option><option value="only" data-t="breakModeOnly"></option></select></label>
+        <label class="wide"><span id="breakSitesLabel"></span>
+          <textarea id="breakSites" rows="3" spellcheck="false"></textarea></label>
+        <div class="row"><button id="breakNow" class="btn" data-t="breakNow"></button><span id="breakNext" class="muted small"></span></div>
+      </div>
     </details>
   </section>
 

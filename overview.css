@@ -148,6 +148,20 @@ details[open] summary { margin-bottom: 4px; }
 .wrong { color: var(--red); }
 [hidden] { display: none !important; }
 
+/* review breaks */
+.break-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 18px; margin-top: 8px; }
+.break-opts label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: #555; }
+.break-opts label.wide, .break-opts .row { grid-column: 1 / -1; }
+.break-opts textarea { font: 14px ui-monospace, Menlo, monospace; padding: 8px 10px; border: 2px solid var(--line); border-radius: 6px; resize: vertical; outline: none; }
+.break-opts textarea:focus { border-color: var(--accent); }
+.break-opts.off { opacity: .45; pointer-events: none; }
+.count.on { background: #f1fadf; color: #3d6000; }
+
+/* new version on GitHub */
+.update { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  background: #fff; border-left: 5px solid var(--green); border-radius: 8px; box-shadow: var(--shadow); padding: 14px 18px; margin-bottom: 20px; }
+.update code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
 /* shown inside wanikani.com: WaniKani's own header is right above, so keep ours slim */
 body.embed header { padding-top: 10px; padding-bottom: 10px; }
 body.embed .logo { width: 32px; height: 32px; }

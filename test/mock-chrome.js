@@ -16,20 +16,36 @@
     return out;
   };
   let listener = null;
+  const changeListeners = [];
+  // Fake WaniKani /summary: 23 reviews waiting.
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (url, opts) => String(url).includes('api.wanikani.com/v2/summary')
+    ? Promise.resolve(new Response(JSON.stringify({ object: 'report', data: { reviews: [{ available_at: new Date(0).toISOString(), subject_ids: Array.from({ length: 23 }, (_, i) => i + 1) }] } })))
+    : realFetch(url, opts);
   window.importScripts = () => {};
   window.chrome = {
     storage: { local: {
       get: async (keys) => pick(keys),
-      set: async (obj) => { Object.assign(data, obj); persist(); },
+      set: async (obj) => {
+        const changes = {};
+        for (const k of Object.keys(obj)) changes[k] = { oldValue: data[k], newValue: obj[k] };
+        Object.assign(data, obj); persist();
+        changeListeners.forEach((fn) => fn(changes, 'local'));
+      },
       remove: async (keys) => { for (const k of [].concat(keys)) delete data[k]; persist(); },
-    } },
+    }, onChanged: { addListener: (fn) => changeListeners.push(fn) } },
+    permissions: { contains: async () => true, request: async () => true, onAdded: { addListener() {} }, onRemoved: { addListener() {} } },
+    scripting: { getRegisteredContentScripts: async () => [], registerContentScripts: async () => {}, unregisterContentScripts: async () => {}, executeScript: async () => {} },
     runtime: {
+      getManifest: () => ({ version: '1.0.0' }), // old on purpose, so the update notice shows
+      reload: () => console.log('[mock] extension reload'),
+      onStartup: { addListener: () => {} },
       onMessage: { addListener: (fn) => { listener = fn; } },
       onInstalled: { addListener: () => {} },
       sendMessage: (msg) => new Promise((res) => listener(msg, {}, res)),
       getURL: (p) => base + (p === 'overview.html' ? 'test/overview-harness.html' : p), // the test version of the overview
     },
     action: { onClicked: { addListener: () => {} } },
-    tabs: { create: async ({ url }) => window.open(url) },
+    tabs: { create: async ({ url }) => window.open(url), query: async () => [] },
   };
 })();

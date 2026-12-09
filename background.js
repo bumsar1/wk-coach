@@ -6,7 +6,8 @@ const API = 'https://api.wanikani.com/v2';
 const MAX_LOG = 5000;
 const SUBJECTS_MAX_AGE = 7 * 24 * 3600e3;
 const STATS_MAX_AGE = 30 * 60e3;
-const DEFAULT_SETTINGS = { showLive: true, minRepeat: 2, briefing: true, preview: true, lang: 'en' };
+const DEFAULT_SETTINGS = { showLive: true, minRepeat: 2, briefing: true, preview: true, lang: 'en',
+  breakEnabled: false, breakEvery: 60, breakCount: '5-10', breakMode: 'all', breakSites: '' };
 
 let indexPromise = null;
 let syncing = null;
@@ -230,7 +231,110 @@ async function overview() {
 
 // ───────────────────────── messages ─────────────────────────
 
+// ── Review breaks: now and then, stop the user on other websites until they've done some reviews ──
+const GATE_ORIGINS = ['<all_urls>'];
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+// Random, so it doesn't feel like a timer: between half and one and a half times the chosen interval.
+const nextDue = (cfg) => Date.now() + Math.round((Number(cfg.breakEvery) || 60) * (0.5 + Math.random()) * 60e3);
+const parseSites = (s) => String(s || '').split(/[\s,]+/)
+  .map((x) => x.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^www\./, '').replace(/[/:].*$/, ''))
+  .filter(Boolean);
+const siteListed = (host, list) => { host = host.replace(/^www\./, ''); return list.some((d) => host === d || host.endsWith('.' + d)); };
+let gateLock = Promise.resolve();
+const locked = (fn) => (gateLock = gateLock.then(fn, fn));
+
+async function reviewsAvailable(token) {
+  const { summaryCache: c } = await store.get('summaryCache');
+  if (c && Date.now() - c.at < 5 * 60e3) return c.n;
+  const body = await wk('/summary', token);
+  const now = Date.now();
+  const n = ((body.data && body.data.reviews) || [])
+    .filter((r) => new Date(r.available_at).getTime() <= now)
+    .reduce((sum, r) => sum + (r.subject_ids || []).length, 0);
+  await store.set({ summaryCache: { at: now, n } });
+  return n;
+}
+
+const gateCheck = (m) => locked(async () => {
+  const cfg = await settings();
+  if (!cfg.breakEnabled) return { block: false };
+  const listed = siteListed(String(m.host || '').toLowerCase(), parseSites(cfg.breakSites));
+  if (cfg.breakMode === 'only' ? !listed : listed) return { block: false };
+  let { gate, token } = await store.get(['gate', 'token']);
+  if (!token) return { block: false };
+  gate = gate || {};
+  if (gate.active) return { block: true, need: gate.need, done: gate.done.length };
+  if (!gate.dueAt) { await store.set({ gate: { dueAt: nextDue(cfg) } }); return { block: false }; }
+  if (Date.now() < gate.dueAt) return { block: false, finished: !!(gate.finished && Date.now() - gate.finished.at < 15000) };
+  let avail = 0;
+  try { avail = await reviewsAvailable(token); } catch (e) { return { block: false }; }
+  // Nothing to review: don't block, look again in 15 minutes.
+  if (!avail) { await store.set({ gate: { dueAt: Date.now() + 15 * 60e3 } }); return { block: false }; }
+  const [lo, hi] = String(cfg.breakCount || '5-10').split('-').map(Number);
+  gate = { active: true, need: Math.min(randInt(lo, hi || lo), avail), done: [], startedAt: Date.now() };
+  await store.set({ gate });
+  return { block: true, need: gate.need, done: 0 };
+});
+
+// Every answered review item counts once, right or wrong.
+const reviewed = (m) => locked(async () => {
+  let { gate } = await store.get('gate');
+  if (!gate || !gate.active) return { ok: true };
+  const k = String(m.c || m.id); // characters: the event and the DOM fallback both have them
+  if (!gate.done.includes(k)) gate.done.push(k);
+  if (gate.done.length >= gate.need) gate = { dueAt: nextDue(await settings()), finished: { at: Date.now(), n: gate.done.length } };
+  await store.set({ gate, summaryCache: null });
+  return { ok: true };
+});
+
+async function syncGateScript() {
+  if (!chrome.scripting || !chrome.permissions) return;
+  const cfg = await settings();
+  const has = await chrome.permissions.contains({ origins: GATE_ORIGINS });
+  const existing = await chrome.scripting.getRegisteredContentScripts({ ids: ['gate'] });
+  if (cfg.breakEnabled && has) {
+    if (existing.length) return;
+    await chrome.scripting.registerContentScripts([{
+      id: 'gate', matches: ['<all_urls>'], excludeMatches: ['*://*.wanikani.com/*'],
+      js: ['i18n.js', 'gate.js'], runAt: 'document_idle',
+    }]);
+    // Tabs that are already open get it too, without a reload.
+    for (const tab of await chrome.tabs.query({})) {
+      if (!/^https?:/.test(tab.url || '') || /(^|\.)wanikani\.com$/.test(new URL(tab.url).hostname)) continue;
+      chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['i18n.js', 'gate.js'] }).catch(() => {});
+    }
+  } else if (existing.length) await chrome.scripting.unregisterContentScripts({ ids: ['gate'] });
+}
+
+// ── Updates: compare with the newest version on GitHub ──
+const REPO_MANIFEST = 'https://raw.githubusercontent.com/bumsar1/wk-coach/master/manifest.json';
+async function checkUpdate(force) {
+  const { updateInfo: u } = await store.get('updateInfo');
+  if (!force && u && Date.now() - u.at < 6 * 3600e3) return u;
+  const current = chrome.runtime.getManifest().version;
+  let latest = current;
+  try { latest = (await (await fetch(REPO_MANIFEST + '?t=' + Date.now(), { cache: 'no-store' })).json()).version || current; } catch (e) { /* offline */ }
+  const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  const info = { at: Date.now(), current, latest, available: newer(latest, current) };
+  await store.set({ updateInfo: info });
+  return info;
+}
+
 const handlers = {
+  gateCheck: (m) => gateCheck(m),
+  reviewed: (m) => reviewed(m),
+  async gateSkip() {
+    await locked(async () => store.set({ gate: { dueAt: nextDue(await settings()), skipped: Date.now() } }));
+    return { ok: true };
+  },
+  async breakNow() { await locked(() => store.set({ gate: { dueAt: Date.now() - 1 } })); await syncGateScript(); return { ok: true }; },
+  async gateState() {
+    const { gate } = await store.get('gate');
+    const has = chrome.permissions ? await chrome.permissions.contains({ origins: GATE_ORIGINS }) : true;
+    return { gate: gate || {}, permission: has };
+  },
+  checkUpdate: (m) => checkUpdate(!!(m && m.force)),
+  reloadExtension() { setTimeout(() => chrome.runtime.reload(), 100); return { ok: true }; },
   answer: (m) => onAnswer(m.answer),
   overview: () => overview(),
   item: (m) => itemDetail(m.id),
@@ -253,7 +357,14 @@ const handlers = {
   },
   async setSettings(m) {
     const cur = await settings();
-    await store.set({ settings: Object.assign(cur, m.settings || {}) });
+    const next = Object.assign(cur, m.settings || {});
+    await store.set({ settings: next });
+    if (m.settings && 'breakEnabled' in m.settings) {
+      await locked(() => store.set({ gate: next.breakEnabled ? { dueAt: nextDue(next) } : {} }));
+      await syncGateScript();
+    } else if (m.settings && 'breakEvery' in m.settings) {
+      await locked(async () => { const { gate } = await store.get('gate'); if (!gate || !gate.active) await store.set({ gate: { dueAt: nextDue(next) } }); });
+    }
     return { ok: true };
   },
   async clearLog() { await store.set({ log: [] }); return { ok: true }; },
@@ -283,6 +394,13 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 
 chrome.action.onClicked.addListener(() => handlers.openOverview());
 
+if (chrome.runtime.onStartup) chrome.runtime.onStartup.addListener(() => syncGateScript().catch(() => {}));
+if (chrome.permissions && chrome.permissions.onRemoved) {
+  chrome.permissions.onRemoved.addListener(() => syncGateScript().catch(() => {}));
+  chrome.permissions.onAdded.addListener(() => syncGateScript().catch(() => {}));
+}
+
 chrome.runtime.onInstalled.addListener((d) => {
+  syncGateScript().catch(() => {});
   if (d.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('overview.html') });
 });
