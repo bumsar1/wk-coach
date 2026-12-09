@@ -1,11 +1,12 @@
 /* Service worker: WaniKani API sync, the failure log, and the engine. */
-importScripts('engine.js');
+importScripts('i18n.js', 'engine.js');
+const L = (o) => WKL.L(o);
 
 const API = 'https://api.wanikani.com/v2';
 const MAX_LOG = 5000;
 const SUBJECTS_MAX_AGE = 7 * 24 * 3600e3;
 const STATS_MAX_AGE = 30 * 60e3;
-const DEFAULT_SETTINGS = { showLive: true, minRepeat: 2, briefing: true, preview: true };
+const DEFAULT_SETTINGS = { showLive: true, minRepeat: 2, briefing: true, preview: true, lang: 'en' };
 
 let indexPromise = null;
 let syncing = null;
@@ -24,7 +25,9 @@ function loadIndex() {
 
 async function settings() {
   const { settings: s } = await store.get('settings');
-  return Object.assign({}, DEFAULT_SETTINGS, s || {});
+  const cfg = Object.assign({}, DEFAULT_SETTINGS, s || {});
+  WKL.set(cfg.lang);
+  return cfg;
 }
 
 // ───────────────────────── WaniKani API ─────────────────────────
@@ -39,8 +42,8 @@ async function wk(path, token) {
       if (res.status !== 429) break;
       await new Promise((r) => setTimeout(r, 15000)); // rate limit: 60 requests/minute
     }
-    if (res.status === 401) throw new Error('WaniKani afviste dit token (401). Tjek at det er kopieret rigtigt.');
-    if (!res.ok) throw new Error(`WaniKani svarede ${res.status} på ${url.replace(API, '')}`);
+    if (res.status === 401) throw new Error(L({ en: 'WaniKani rejected your token (401). Check that it was copied correctly.', da: 'WaniKani afviste dit token (401). Tjek at det er kopieret rigtigt.' }));
+    if (!res.ok) throw new Error(L({ en: `WaniKani answered ${res.status} for ${url.replace(API, '')}`, da: `WaniKani svarede ${res.status} på ${url.replace(API, '')}` }));
     const body = await res.json();
     if (body.object !== 'collection') return body;
     out.push(...body.data);
@@ -68,7 +71,7 @@ async function sync({ force = false } = {}) {
   if (syncing) return syncing;
   syncing = (async () => {
     const { token, subjects, subjectsAt, statsAt } = await store.get(['token', 'subjects', 'subjectsAt', 'statsAt']);
-    if (!token) throw new Error('Intet API-token endnu.');
+    if (!token) throw new Error(L({ en: 'No API token yet.', da: 'Intet API-token endnu.' }));
     const now = Date.now();
     const user = await wk('/user', token);
     await store.set({ user: { name: user.data.username, level: user.data.level } });
@@ -159,7 +162,7 @@ function recentItems(log, idx, limit) {
 async function itemDetail(id) {
   const [idx, { log = [], stats = [] }] = await Promise.all([loadIndex(), store.get(['log', 'stats'])]);
   const s = idx.byId.get(id);
-  if (!s) return { ok: false, error: 'Kender ikke det emne endnu — tryk "Opdater fra WaniKani".' };
+  if (!s) return { ok: false, error: L({ en: 'Don\'t know that item yet — press "Update from WaniKani".', da: 'Kender ikke det emne endnu — tryk "Opdater fra WaniKani".' }) };
   const entries = log.filter((e) => e.id === id).reverse();
   const hints = [];
   const seen = new Set();
@@ -239,7 +242,7 @@ const handlers = {
   },
   async saveToken(m) {
     const token = String(m.token || '').trim();
-    if (!/^[0-9a-f-]{36}$/i.test(token)) return { ok: false, error: 'Det ligner ikke et WaniKani API-token (36 tegn, fx 1a2b3c4d-…).' };
+    if (!/^[0-9a-f-]{36}$/i.test(token)) return { ok: false, error: L({ en: 'That doesn\'t look like a WaniKani API token (36 characters, e.g. 1a2b3c4d-…).', da: 'Det ligner ikke et WaniKani API-token (36 tegn, fx 1a2b3c4d-…).' }) };
     try { await wk('/user', token); } catch (err) { return { ok: false, error: err.message }; }
     await store.set({ token });
     return handlers.sync({ force: true });
@@ -263,7 +266,11 @@ const handlers = {
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const h = handlers[msg && msg.type];
   if (!h) return false;
-  Promise.resolve(h(msg, sender)).then(reply, (err) => reply({ ok: false, error: String(err && err.message || err) }));
+  // Load settings first so every text comes out in the chosen language; tell the page which one.
+  settings()
+    .then(() => h(msg, sender))
+    .then((res) => reply(res && typeof res === 'object' && !Array.isArray(res) ? Object.assign({ lang: WKL.lang }, res) : res),
+      (err) => reply({ ok: false, error: String(err && err.message || err), lang: WKL.lang }));
   return true;
 });
 

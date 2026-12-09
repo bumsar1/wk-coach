@@ -6,7 +6,7 @@
   const load = (f) => { const x = new XMLHttpRequest(); x.open('GET', base + 'test/fixture/' + f + '?' + Date.now(), false); x.send(); return JSON.parse(x.responseText); };
   const saved = JSON.parse(localStorage.wkcMock || '{}');
   const now = Date.now();
-  const data = Object.assign({ token: 'test-token', user: { name: 'test', level: 12 }, subjectsAt: now, statsAt: now }, saved,
+  const data = Object.assign({ token: 'test-token', user: { name: 'test', level: 12 } }, saved, { subjectsAt: now, statsAt: now, lastError: null },
     { subjects: load('subjects.json'), stats: load('stats.json') });
   const persist = () => { const { subjects, stats, ...rest } = data; localStorage.wkcMock = JSON.stringify(rest); };
   const pick = (keys) => {

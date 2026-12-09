@@ -2,11 +2,11 @@
   "manifest_version": 3,
   "name": "WK Fejlcoach",
   "version": "1.0.0",
-  "description": "Ser hvilke WaniKani-emner du fejler, finder mønstret (transitiv/intransitiv, kanji der ligner hinanden, læsefejl) og fortæller dig reglen.",
+  "description": "Spots the WaniKani items you keep failing, finds the pattern (transitive/intransitive, look-alike kanji, reading slips) and tells you the rule.",
   "permissions": ["storage", "unlimitedStorage"],
   "host_permissions": ["https://api.wanikani.com/*"],
   "background": { "service_worker": "background.js" },
-  "action": { "default_title": "WK Fejlcoach — åbn oversigt", "default_icon": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" } },
+  "action": { "default_title": "WK Fejlcoach — open overview", "default_icon": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" } },
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
   "content_scripts": [
     {
@@ -17,7 +17,7 @@
     },
     {
       "matches": ["https://www.wanikani.com/*"],
-      "js": ["render.js", "content.js"],
+      "js": ["i18n.js", "render.js", "content.js"],
       "run_at": "document_idle"
     }
   ]

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="da">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>WK Fejlcoach</title>
@@ -8,96 +8,71 @@
 </head>
 <body>
 <header>
-  <div class="brand"><img class="logo" src="icons/128.png" alt=""><div><h1>WK Fejlcoach</h1><div id="status" class="muted">Indlæser…</div></div></div>
-  <button id="sync" class="btn">Opdater fra WaniKani</button>
+  <div class="brand"><img class="logo" src="icons/128.png" alt=""><div><h1>WK Fejlcoach</h1><div id="status" class="muted">…</div></div></div>
+  <div class="row">
+    <select id="lang" aria-label="Language"><option value="en">English</option><option value="da">Dansk</option></select>
+    <button id="sync" class="btn" data-t="sync"></button>
+  </div>
 </header>
 
 <main>
   <section id="setup" class="panel" hidden>
-    <h2>Forbind til WaniKani</h2>
-    <p>Med dit API-token kan fejlcoachen se <b>hvilke ord der hører sammen</b> og bruge <b>hele din fejl-historik</b>.</p>
+    <h2 data-t="setupTitle"></h2>
+    <p data-t="setupIntro"></p>
     <ol>
-      <li>Åbn <a href="https://www.wanikani.com/settings/personal_access_tokens" target="_blank" rel="noopener">wanikani.com → Settings → API Tokens</a>.</li>
-      <li>Lav et nyt token. <b>Lad alle flueben være tomme</b> — det skal kun kunne læse.</li>
-      <li>Sæt det ind her:</li>
+      <li data-t="setupStep1"></li>
+      <li data-t="setupStep2"></li>
+      <li data-t="setupStep3"></li>
     </ol>
     <form id="tokenForm" class="row">
       <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
-      <button class="btn primary" type="submit">Gem og hent</button>
+      <button class="btn primary" type="submit" data-t="saveToken"></button>
     </form>
     <p id="tokenMsg" class="muted"></p>
-    <p class="muted small">Tokenet gemmes kun i denne browser og sendes kun til api.wanikani.com.</p>
+    <p class="muted small" data-t="tokenPrivacy"></p>
   </section>
 
   <section class="panel">
-    <h2>Seneste fejl</h2>
-    <p class="muted small">Klik på et ord for at se det rigtige svar, hvorfor du tog fejl, og hvordan det bøjes.</p>
+    <h2 data-t="recentTitle"></h2>
+    <p class="muted small" data-t="recentHint"></p>
     <div id="recent" class="tiles"></div>
-    <button id="moreRecent" class="link" hidden>Vis flere</button>
+    <button id="moreRecent" class="link" hidden data-t="showMore"></button>
   </section>
 
   <section class="panel">
-    <h2>Det går igen</h2>
+    <h2 data-t="repeatTitle"></h2>
     <p class="muted small" id="repeatNote"></p>
     <div id="repeat" class="grid"></div>
   </section>
 
   <section class="panel">
     <details id="historyBox">
-      <summary><h2>Fra din WaniKani-historik</h2> <span id="historyCount" class="muted small"></span></summary>
-      <p class="muted small">Ting WaniKani's egen statistik viser at du bliver ved med at fejle — også fra før du installerede fejlcoachen.</p>
+      <summary><h2 data-t="historyTitle"></h2> <span id="historyCount" class="muted small"></span></summary>
+      <p class="muted small" data-t="historyHint"></p>
       <div id="filters" class="chips"></div>
       <div id="history" class="grid"></div>
-      <button id="moreHistory" class="link" hidden>Vis alle</button>
+      <button id="moreHistory" class="link" hidden data-t="showAll"></button>
     </details>
   </section>
 
   <section class="panel">
     <details>
-      <summary><h2>Snydeark</h2></summary>
-      <div class="cheats">
-        <div><h3>Transitiv (他動詞) / intransitiv (自動詞)</h3>
-          <ul>
-            <li><b>Gør nogen det ved noget (を)?</b> → transitiv. <b>Sker det af sig selv (が)?</b> → intransitiv.</li>
-            <li><b>～aる</b> er altid intransitiv: 上がる, 閉まる, 始まる, 変わる.</li>
-            <li><b>～す</b> er (næsten) altid transitiv: 起こす, 落とす, 返す, 冷やす.</li>
-            <li><b>u → eる</b>: eる er transitiv: 開く/開ける, 付く/付ける.</li>
-            <li><b>eる → u</b>: eる er intransitiv: 割れる/割る, 切れる/切る.</li>
-            <li><b>～じる / ～ぜる</b>: ぜる er transitiv: 交じる/交ぜる.</li>
-            <li>WaniKani: "<i>To … Something</i>" = transitiv, "<i>To Be …</i>" = intransitiv.</li>
-          </ul></div>
-        <div><h3>Godan / ichidan</h3>
-          <ul>
-            <li><b>Ichidan</b>: fjern る → 食べます, 食べない, 食べた. Ender altid på -iる/-eる.</li>
-            <li><b>Godan</b>: sidste stavelse skifter: 書か/書き/書け/書こ. て: う/つ/る→って, む/ぶ/ぬ→んで, く→いて, す→して.</li>
-            <li>Nogle -iる/-eる er godan: 帰る, 入る, 切る, 知る, 走る, 交じる.</li>
-          </ul></div>
-        <div><h3>On'yomi / kun'yomi</h3>
-          <ul>
-            <li>Kanji + hiragana eller ét kanji alene → oftest <b>kun'yomi</b>.</li>
-            <li>To eller flere kanji (熟語) → oftest <b>on'yomi</b>.</li>
-          </ul></div>
-        <div><h3>Lydændringer</h3>
-          <ul>
-            <li><b>Lille っ</b>: く/つ/ち/き + k/s/t/p → っ (学校 がっこう, 一回 いっかい).</li>
-            <li><b>Rendaku</b>: andet led bliver stemt (手紙 てがみ, 人々 ひとびと).</li>
-            <li><b>Lange vokaler</b>: on'yomi ender tit på う/い (こう, しょう, せい).</li>
-          </ul></div>
-      </div>
+      <summary><h2 data-t="cheatTitle"></h2></summary>
+      <div class="cheats" id="cheats"></div>
     </details>
   </section>
 
   <section class="panel">
     <details>
-      <summary><h2>Indstillinger</h2></summary>
-      <label class="check"><input type="checkbox" id="showLive"> Vis hint-kortet med det samme, når jeg svarer forkert</label>
-      <label class="check"><input type="checkbox" id="preview"> Vis en påmindelse (uden svaret) før jeg svarer</label>
-      <label class="check"><input type="checkbox" id="briefing"> Vis "husk"-listen på WaniKani's forside, før jeg starter reviews</label>
-      <label class="check">"Det går igen" viser ting jeg har fejlet mindst
-        <select id="minRepeat"><option value="2">2 gange</option><option value="3">3 gange</option><option value="5">5 gange</option></select></label>
+      <summary><h2 data-t="settingsTitle"></h2></summary>
+      <label class="check"><input type="checkbox" id="showLive"> <span data-t="optLive"></span></label>
+      <label class="check"><input type="checkbox" id="preview"> <span data-t="optPreview"></span></label>
+      <label class="check"><input type="checkbox" id="briefing"> <span data-t="optBriefing"></span></label>
+      <label class="check"><span data-t="optRepeat"></span>
+        <select id="minRepeat"><option value="2">2</option><option value="3">3</option><option value="5">5</option></select></label>
       <div class="row gap">
-        <button id="changeToken" class="btn">Skift API-token</button>
-        <button id="clearLog" class="btn">Nulstil fejl-loggen</button>
+        <button id="changeToken" class="btn" data-t="changeToken"></button>
+        <button id="clearLog" class="btn" data-t="clearLog"></button>
       </div>
     </details>
   </section>
@@ -106,12 +81,14 @@
 <div id="drawer" class="drawer" hidden>
   <div class="scrim" data-close></div>
   <aside class="sheet">
-    <button class="close" data-close title="Luk">✕</button>
+    <button class="close" data-close>✕</button>
     <div id="drawerBody"></div>
   </aside>
 </div>
 
+<script src="i18n.js"></script>
 <script src="render.js"></script>
+<script src="overview-text.js"></script>
 <script src="overview.js"></script>
 </body>
 </html>

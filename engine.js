@@ -10,6 +10,9 @@
 (function (root) {
   'use strict';
 
+  // Text in the user's language: L({ en: '…', da: '…' }). The language lives in WKL (i18n.js).
+  const L = (o) => { const lang = (root.WKL && root.WKL.lang) || 'en'; return o[lang] != null ? o[lang] : o.en; };
+
   // ───────────────────────── kana helpers ─────────────────────────
 
   const VOWEL = {};
@@ -178,23 +181,37 @@
     const si = ri.slice(p), st = rt.slice(p);
     const vowelBeforeRu = (x) => (x.length >= 2 && x.endsWith('る') ? VOWEL[x[x.length - 2]] : null);
     if (si.endsWith('じる') && st.endsWith('ぜる')) {
-      return '～じる / ～ぜる: ぜる-formen er transitiv (du blander noget), じる-formen er intransitiv (noget bliver blandet). Samme mønster: 混じる / 混ぜる.';
+      return L({
+        en: '～じる / ～ぜる: the ぜる form is transitive (you mix something), the じる form is intransitive (something gets mixed). Same pattern: 混じる / 混ぜる.',
+        da: '～じる / ～ぜる: ぜる-formen er transitiv (du blander noget), じる-formen er intransitiv (noget bliver blandet). Samme mønster: 混じる / 混ぜる.',
+      });
     }
     if (vowelBeforeRu(si) === 'a') {
-      return `～aる er altid intransitiv (上がる, 閉まる, 始まる, 変わる). Derfor er ${intr.c} intransitiv og ${tr.c} transitiv.`;
+      return L({
+        en: `～aる is always intransitive (上がる, 閉まる, 始まる, 変わる). So ${intr.c} is intransitive and ${tr.c} is transitive.`,
+        da: `～aる er altid intransitiv (上がる, 閉まる, 始まる, 変わる). Derfor er ${intr.c} intransitiv og ${tr.c} transitiv.`,
+      });
     }
     if (st.endsWith('す')) {
-      return `Verber på ～す er (næsten) altid transitive — nogen gør noget ved noget (起こす, 落とす, 返す, 冷やす). Derfor er ${tr.c} transitiv.`;
+      return L({
+        en: `Verbs ending in ～す are (almost) always transitive — someone does something to something (起こす, 落とす, 返す, 冷やす). So ${tr.c} is transitive.`,
+        da: `Verber på ～す er (næsten) altid transitive — nogen gør noget ved noget (起こす, 落とす, 返す, 冷やす). Derfor er ${tr.c} transitiv.`,
+      });
     }
     if (vowelBeforeRu(si) === 'e' && vowelBeforeRu(st) !== 'e') {
-      return `Her er det ～eる-formen der er intransitiv — det sker af sig selv (割れる, 切れる, 売れる, 焼ける, 抜ける). ${tr.c} er den transitive.`;
+      return L({
+        en: `Here the ～eる form is the intransitive one — it happens by itself (割れる, 切れる, 売れる, 焼ける, 抜ける). ${tr.c} is the transitive one.`,
+        da: `Her er det ～eる-formen der er intransitiv — det sker af sig selv (割れる, 切れる, 売れる, 焼ける, 抜ける). ${tr.c} er den transitive.`,
+      });
     }
     if (vowelBeforeRu(st) === 'e' && vowelBeforeRu(si) !== 'e') {
-      return `u → eる: her er ～eる-formen transitiv (開く→開ける, 付く→付ける, 立つ→立てる). ${intr.c} er den intransitive.`;
+      return L({
+        en: `u → eる: here the ～eる form is transitive (開く→開ける, 付く→付ける, 立つ→立てる). ${intr.c} is the intransitive one.`,
+        da: `u → eる: her er ～eる-formen transitiv (開く→開ける, 付く→付ける, 立つ→立てる). ${intr.c} er den intransitive.`,
+      });
     }
-    return 'Ingen fast endelse her — lær parret som par.';
+    return L({ en: 'No fixed ending here — learn them as a pair.', da: 'Ingen fast endelse her — lær parret som par.' });
   }
-
 
   /* A step-by-step "what is right" guide for a transitive/intransitive mix-up.
    * s = the item you were asked, p = its partner. */
@@ -204,7 +221,7 @@
     const tr = intr === s ? p : s;
     const side = (x, t) => ({
       c: x.c, r: primaryReading(x), m: primaryMeaning(x), t,
-      who: t === 'tr' ? 'Nogen gør det ved noget' : 'Det sker af sig selv',
+      who: t === 'tr' ? L({ en: 'someone does it to something', da: 'nogen gør det ved noget' }) : L({ en: 'it happens by itself', da: 'det sker af sig selv' }),
       particle: t === 'tr' ? 'を' : 'が',
       example: t === 'tr' ? `（何か）を${x.c}` : `（何か）が${x.c}`,
       asked: x.id === s.id,
@@ -216,12 +233,21 @@
       asked: me, other: side(p, intr === p ? 'intr' : 'tr'),
       rule: pairRule(intr, tr),
       wkTip: me.t === 'tr'
-        ? `${s.c} er transitiv, så WaniKani's betydning er tit "… Something". Svarer du uden "something", kan det ligne partnerens betydning.`
-        : `${s.c} er intransitiv, så WaniKani's betydning er tit "To Be …". Svarer du med "… something", er det partnerens betydning.`,
+        ? L({
+          en: `${s.c} is transitive, so WaniKani's meaning is often "… Something". Answer without "something" and it can look like the partner's meaning.`,
+          da: `${s.c} er transitiv, så WaniKani's betydning er tit "… Something". Svarer du uden "something", kan det ligne partnerens betydning.`,
+        })
+        : L({
+          en: `${s.c} is intransitive, so WaniKani's meaning is often "To Be …". Answer with "… something" and you've given the partner's meaning.`,
+          da: `${s.c} er intransitiv, så WaniKani's betydning er tit "To Be …". Svarer du med "… something", er det partnerens betydning.`,
+        }),
     };
   }
 
-  const TRANS_RULE = 'Spørg dig selv: gør NOGEN det ved NOGET (を)? → transitiv (他動詞). Sker det af sig selv (が)? → intransitiv (自動詞). WaniKani skriver ofte "… Something" om den transitive og "To Be …" om den intransitive.';
+  const TRANS_RULE = () => L({
+    en: 'Ask yourself: does SOMEONE do it TO SOMETHING (を)? → transitive (他動詞). Does it happen by itself (が)? → intransitive (自動詞). WaniKani often writes "… Something" for the transitive one and "To Be …" for the intransitive one.',
+    da: 'Spørg dig selv: gør NOGEN det ved NOGET (を)? → transitiv (他動詞). Sker det af sig selv (が)? → intransitiv (自動詞). WaniKani skriver ofte "… Something" om den transitive og "To Be …" om den intransitive.',
+  });
 
   // ───────────────────────── look-alike kanji ─────────────────────────
 
@@ -307,7 +333,10 @@
     return set.size === 1 ? [...set][0] : 'mixed';
   }
 
-  const ONKUN_RULE = 'Tommelfingerregel: kanji + hiragana (okurigana), eller ét kanji alene → oftest kun\'yomi (den japanske læsning). To eller flere kanji sammen (熟語) → oftest on\'yomi (den kinesiske læsning).';
+  const ONKUN_RULE = () => L({
+    en: 'Rule of thumb: kanji + hiragana (okurigana), or a kanji on its own → usually kun\'yomi (the Japanese reading). Two or more kanji together (熟語) → usually on\'yomi (the Chinese reading).',
+    da: 'Tommelfingerregel: kanji + hiragana (okurigana), eller ét kanji alene → oftest kun\'yomi (den japanske læsning). To eller flere kanji sammen (熟語) → oftest on\'yomi (den kinesiske læsning).',
+  });
 
   // ───────────────────────── reading slips ─────────────────────────
 
@@ -315,42 +344,46 @@
     const a = kanaOnly(answer), c = kanaOnly(correct);
     if (!a || !c || a === c) return null;
     const startsWithNumber = /^[一二三四五六七八九十百千何]/.test(subject.c || '');
+    const body = L({ en: `Correct: ${c}. You wrote: ${a}.`, da: `Rigtigt: ${c}. Du skrev: ${a}.` });
     const fullForSmall = [...c].some((ch, i) => ch === 'っ' &&
       'くつちき'.split('').some((f) => c.slice(0, i) + f + c.slice(i + 1) === a));
     if (fullForSmall || a.replace(/っ/g, '') === c.replace(/っ/g, '')) {
       return {
-        key: 'read:gem', title: c.includes('っ') ? 'Du glemte et lille っ' : 'Der skal ikke være et lille っ',
-        body: `Rigtigt: ${c}. Du skrev: ${a}.`,
+        key: 'read:gem',
+        title: c.includes('っ') ? L({ en: 'You missed a small っ', da: 'Du glemte et lille っ' }) : L({ en: 'There is no small っ here', da: 'Der skal ikke være et lille っ' }),
+        body,
         rule: startsWithNumber
-          ? 'Tal + tæller: 一, 六, 八, 十 og 百 får tit lille っ foran k/s/t/p (一回 いっかい, 六本 ろっぽん, 八個 はっこ).'
-          : 'Når en on\'yomi på く/つ/ち/き møder en lyd på k/s/t/p, bliver den tit til lille っ (学校 がっこう, 結果 けっか, 出発 しゅっぱつ).',
+          ? L({ en: 'Number + counter: 一, 六, 八, 十 and 百 often get a small っ before k/s/t/p (一回 いっかい, 六本 ろっぽん, 八個 はっこ).', da: 'Tal + tæller: 一, 六, 八, 十 og 百 får tit lille っ foran k/s/t/p (一回 いっかい, 六本 ろっぽん, 八個 はっこ).' })
+          : L({ en: 'When an on\'yomi ending in く/つ/ち/き meets a k/s/t/p sound, it often becomes a small っ (学校 がっこう, 結果 けっか, 出発 しゅっぱつ).', da: 'Når en on\'yomi på く/つ/ち/き møder en lyd på k/s/t/p, bliver den tit til lille っ (学校 がっこう, 結果 けっか, 出発 しゅっぱつ).' }),
       };
     }
     if (devoice(a) === devoice(c)) {
       const at = [...a].findIndex((ch, i) => ch !== c[i]);
       return {
-        key: 'read:dak', title: at > 0 ? 'Rendaku (゛) — lyden bliver stemt' : 'Forkert ゛/゜',
-        body: `Rigtigt: ${c}. Du skrev: ${a}.`,
+        key: 'read:dak',
+        title: at > 0 ? L({ en: 'Rendaku (゛) — the sound gets voiced', da: 'Rendaku (゛) — lyden bliver stemt' }) : L({ en: 'Wrong ゛/゜', da: 'Forkert ゛/゜' }),
+        body,
         rule: at > 0
-          ? 'Rendaku: i sammensatte ord bliver første lyd i andet led tit stemt (人々 ひとびと, 手紙 てがみ, 三本 さんぼん). Især kun\'yomi-ord; sjældent hvis andet led allerede har ゛.'
-          : 'Tjek ゛ og ゜ — か/が, は/ば/ぱ skifter betydning.',
+          ? L({ en: 'Rendaku: in compounds the first sound of the second part is often voiced (人々 ひとびと, 手紙 てがみ, 三本 さんぼん). Mostly in kun\'yomi words; rare if the second part already has ゛.', da: 'Rendaku: i sammensatte ord bliver første lyd i andet led tit stemt (人々 ひとびと, 手紙 てがみ, 三本 さんぼん). Især kun\'yomi-ord; sjældent hvis andet led allerede har ゛.' })
+          : L({ en: 'Check ゛ and ゜ — か/が, は/ば/ぱ change the word.', da: 'Tjek ゛ og ゜ — か/が, は/ば/ぱ skifter betydning.' }),
       };
     }
     if (bigKana(a) === bigKana(c)) {
       return {
-        key: 'read:small', title: 'Lille ゃ/ゅ/ょ', body: `Rigtigt: ${c}. Du skrev: ${a}.`,
-        rule: 'きょ er én stavelse (kyo), きよ er to (ki-yo). Skriv "kyo" for at få det lille ょ.',
+        key: 'read:small', title: L({ en: 'Small ゃ/ゅ/ょ', da: 'Lille ゃ/ゅ/ょ' }), body,
+        rule: L({ en: 'きょ is one syllable (kyo), きよ is two (ki-yo). Type "kyo" to get the small ょ.', da: 'きょ er én stavelse (kyo), きよ er to (ki-yo). Skriv "kyo" for at få det lille ょ.' }),
       };
     }
     if (collapseLong(a) === collapseLong(c)) {
       return {
-        key: 'read:long', title: c.length > a.length ? 'Lang vokal mangler' : 'Vokalen skal være kort',
-        body: `Rigtigt: ${c}. Du skrev: ${a}.`,
-        rule: 'Lange vokaler ændrer ordet (おばさん ≠ おばあさん). On\'yomi ender tit på う/い: こう, しょう, せい, きゅう. Kun\'yomi er oftere korte.',
+        key: 'read:long',
+        title: c.length > a.length ? L({ en: 'Missing a long vowel', da: 'Lang vokal mangler' }) : L({ en: 'The vowel should be short', da: 'Vokalen skal være kort' }),
+        body,
+        rule: L({ en: 'Long vowels change the word (おばさん ≠ おばあさん). On\'yomi often end in う/い: こう, しょう, せい, きゅう. Kun\'yomi are more often short.', da: 'Lange vokaler ændrer ordet (おばさん ≠ おばあさん). On\'yomi ender tit på う/い: こう, しょう, せい, きゅう. Kun\'yomi er oftere korte.' }),
       };
     }
     if (a.replace(/ん/g, '') === c.replace(/ん/g, '')) {
-      return { key: 'read:n', title: 'Et ん for meget eller for lidt', body: `Rigtigt: ${c}. Du skrev: ${a}.`, rule: 'Skriv "nn" for ん før en vokal (けんい = ke-n-i).' };
+      return { key: 'read:n', title: L({ en: 'One ん too many or too few', da: 'Et ん for meget eller for lidt' }), body, rule: L({ en: 'Type "nn" for ん before a vowel (けんい = ke-n-i).', da: 'Skriv "nn" for ん før en vokal (けんい = ke-n-i).' }) };
     }
     return null;
   }
@@ -358,26 +391,26 @@
   // ───────────────────────── suffix / prefix tips ─────────────────────────
 
   const TIPS = [
-    { end: '的', q: 'meaning', text: '～的 gør et navneord til na-adjektiv: "-ic/-al" (経済的 = economic, 積極的 = proactive).' },
-    { end: '化', q: 'meaning', text: '～化 = "-ization / blive til" (近代化 = modernization, 変化 = change).' },
-    { end: '性', q: 'meaning', text: '～性 = "-ness / -ity / natur" (可能性 = possibility, 安全性 = safety).' },
-    { end: '者', q: 'both', text: '～者 (しゃ) = person der gør noget (医者, 学者, 読者).' },
-    { end: '人', q: 'reading', text: '～人: じん om nationalitet/slags (日本人, 外国人, 老人); にん om rolle/antal (三人, 病人, 商人, 犯人).' },
-    { end: '中', q: 'both', text: '～中: ちゅう = "i gang med / under" (仕事中, 授業中); じゅう = "hele …" (一日中, 世界中).' },
-    { end: '方', q: 'both', text: '～方: かた = "måden at …" (読み方, 使い方); ほう = side/retning.' },
-    { end: '上', q: 'both', text: '～上 (じょう) = "med hensyn til / ifølge" (歴史上, 理論上).' },
-    { end: '目', q: 'both', text: '～目 (め) = ordenstal: 一つ目 = den første, 二回目 = anden gang.' },
-    { end: 'さ', q: 'meaning', text: '～さ gør i-adjektiv til navneord: 高い→高さ (højde), 寒い→寒さ (kulde).' },
-    { end: 'み', q: 'meaning', text: '～み gør adjektiv til en følelse/fornemmelse: 悲しみ (sorg), 楽しみ (glæde/forventning).' },
-    { end: 'する', q: 'meaning', text: 'する-verbum: navneord + する = "at gøre X". Svaret skal være et verbum ("to …").' },
-    { end: 'ぶり', q: 'meaning', text: '～ぶり = "for første gang i (tid)" eller "måden at" (久しぶり, 話しぶり).' },
-    { start: 'お', q: 'reading', text: 'お～ foran japanske (kun\'yomi) ord, ご～ foran kinesiske (on\'yomi) ord: お茶, お金 men ご飯, ご家族.' },
-    { start: 'ご', q: 'reading', text: 'ご～ foran kinesiske (on\'yomi) ord, お～ foran japanske: ご飯, ご両親 men お水.' },
-    { start: '御', q: 'reading', text: '御 læses お foran kun\'yomi-ord og ご foran on\'yomi-ord.' },
-    { start: '不', q: 'meaning', text: '不～ = "u-/ikke-" (不便 = inconvenient, 不安 = uneasy).' },
-    { start: '無', q: 'meaning', text: '無～ = "uden / -løs" (無料 = free of charge, 無理 = impossible).' },
-    { start: '未', q: 'meaning', text: '未～ = "endnu ikke" (未来 = future, 未定 = undecided).' },
-    { start: '非', q: 'meaning', text: '非～ = "ikke-/anti-" (非常 = emergency, 非公式 = unofficial).' },
+    { end: '的', q: 'meaning', en: '～的 turns a noun into a na-adjective: "-ic/-al" (経済的 = economic, 積極的 = proactive).', da: '～的 gør et navneord til na-adjektiv: "-ic/-al" (経済的 = economic, 積極的 = proactive).' },
+    { end: '化', q: 'meaning', en: '～化 = "-ization / to become" (近代化 = modernization, 変化 = change).', da: '～化 = "-ization / blive til" (近代化 = modernization, 変化 = change).' },
+    { end: '性', q: 'meaning', en: '～性 = "-ness / -ity / nature" (可能性 = possibility, 安全性 = safety).', da: '～性 = "-ness / -ity / natur" (可能性 = possibility, 安全性 = safety).' },
+    { end: '者', q: 'both', en: '～者 (しゃ) = a person who does something (医者, 学者, 読者).', da: '～者 (しゃ) = person der gør noget (医者, 学者, 読者).' },
+    { end: '人', q: 'reading', en: '～人: じん for nationality/kind (日本人, 外国人, 老人); にん for role/number (三人, 病人, 商人, 犯人).', da: '～人: じん om nationalitet/slags (日本人, 外国人, 老人); にん om rolle/antal (三人, 病人, 商人, 犯人).' },
+    { end: '中', q: 'both', en: '～中: ちゅう = "in the middle of / during" (仕事中, 授業中); じゅう = "all over / throughout" (一日中, 世界中).', da: '～中: ちゅう = "i gang med / under" (仕事中, 授業中); じゅう = "hele …" (一日中, 世界中).' },
+    { end: '方', q: 'both', en: '～方: かた = "way of …" (読み方, 使い方); ほう = side/direction.', da: '～方: かた = "måden at …" (読み方, 使い方); ほう = side/retning.' },
+    { end: '上', q: 'both', en: '～上 (じょう) = "from the standpoint of / in terms of" (歴史上, 理論上).', da: '～上 (じょう) = "med hensyn til / ifølge" (歴史上, 理論上).' },
+    { end: '目', q: 'both', en: '～目 (め) = ordinal: 一つ目 = the first one, 二回目 = the second time.', da: '～目 (め) = ordenstal: 一つ目 = den første, 二回目 = anden gang.' },
+    { end: 'さ', q: 'meaning', en: '～さ turns an i-adjective into a noun: 高い→高さ (height), 寒い→寒さ (coldness).', da: '～さ gør i-adjektiv til navneord: 高い→高さ (højde), 寒い→寒さ (kulde).' },
+    { end: 'み', q: 'meaning', en: '～み turns an adjective into a feeling/sense: 悲しみ (sadness), 楽しみ (looking forward).', da: '～み gør adjektiv til en følelse/fornemmelse: 悲しみ (sorg), 楽しみ (glæde/forventning).' },
+    { end: 'する', q: 'meaning', en: 'する verb: noun + する = "to do X". The answer should be a verb ("to …").', da: 'する-verbum: navneord + する = "at gøre X". Svaret skal være et verbum ("to …").' },
+    { end: 'ぶり', q: 'meaning', en: '～ぶり = "for the first time in (time)" or "manner of" (久しぶり, 話しぶり).', da: '～ぶり = "for første gang i (tid)" eller "måden at" (久しぶり, 話しぶり).' },
+    { start: 'お', q: 'reading', en: 'お～ goes before Japanese (kun\'yomi) words, ご～ before Chinese (on\'yomi) words: お茶, お金 but ご飯, ご家族.', da: 'お～ foran japanske (kun\'yomi) ord, ご～ foran kinesiske (on\'yomi) ord: お茶, お金 men ご飯, ご家族.' },
+    { start: 'ご', q: 'reading', en: 'ご～ goes before Chinese (on\'yomi) words, お～ before Japanese ones: ご飯, ご両親 but お水.', da: 'ご～ foran kinesiske (on\'yomi) ord, お～ foran japanske: ご飯, ご両親 men お水.' },
+    { start: '御', q: 'reading', en: '御 is read お before kun\'yomi words and ご before on\'yomi words.', da: '御 læses お foran kun\'yomi-ord og ご foran on\'yomi-ord.' },
+    { start: '不', q: 'meaning', en: '不～ = "un-/not" (不便 = inconvenient, 不安 = uneasy).', da: '不～ = "u-/ikke-" (不便 = inconvenient, 不安 = uneasy).' },
+    { start: '無', q: 'meaning', en: '無～ = "without / -less" (無料 = free of charge, 無理 = impossible).', da: '無～ = "uden / -løs" (無料 = free of charge, 無理 = impossible).' },
+    { start: '未', q: 'meaning', en: '未～ = "not yet" (未来 = future, 未定 = undecided).', da: '未～ = "endnu ikke" (未来 = future, 未定 = undecided).' },
+    { start: '非', q: 'meaning', en: '非～ = "non-/anti-" (非常 = emergency, 非公式 = unofficial).', da: '非～ = "ikke-/anti-" (非常 = emergency, 非公式 = unofficial).' },
   ];
 
   function tipsFor(s, q) {
@@ -448,7 +481,11 @@
     return names.join(' + ');
   }
 
-  const TRANS_LABEL = { tr: 'transitiv (を)', intr: 'intransitiv (が)', both: 'begge', null: '?' };
+  const TRANS_LABEL = (t) => ({
+    tr: L({ en: 'transitive (を)', da: 'transitiv (を)' }),
+    intr: L({ en: 'intransitive (が)', da: 'intransitiv (が)' }),
+    both: L({ en: 'both', da: 'begge' }),
+  })[t] || '?';
 
   // Turns a pattern key into something to show: { kind, title, rule, rows }.
   function describe(key, idx) {
@@ -461,13 +498,13 @@
       const ta = transitivity(a), tb = transitivity(b);
       if (ta === 'tr' || tb === 'intr') { intr = b; tr = a; }
       return {
-        kind, label: 'Transitiv / intransitiv',
+        kind, label: L({ en: 'Transitive / intransitive', da: 'Transitiv / intransitiv' }),
         title: `${intr.c} ↔ ${tr.c}`,
         rule: pairRule(intr, tr),
-        note: TRANS_RULE,
+        note: TRANS_RULE(),
         rows: [
-          row(intr, idx, { tag: TRANS_LABEL[transitivity(intr)], example: `（何か）が${intr.c}` }),
-          row(tr, idx, { tag: TRANS_LABEL[transitivity(tr)], example: `（何か）を${tr.c}` }),
+          row(intr, idx, { tag: TRANS_LABEL(transitivity(intr)), example: `（何か）が${intr.c}` }),
+          row(tr, idx, { tag: TRANS_LABEL(transitivity(tr)), example: `（何か）を${tr.c}` }),
         ],
       };
     }
@@ -478,12 +515,16 @@
       const px = new Set(x.cs || []), py = new Set(y.cs || []);
       const onlyX = [...px].filter((id) => !py.has(id)).map((id) => get(idx, id)).filter(Boolean).map(primaryMeaning);
       const onlyY = [...py].filter((id) => !px.has(id)).map((id) => get(idx, id)).filter(Boolean).map(primaryMeaning);
-      let rule = 'Kanji der ligner hinanden. Kig på den del der er forskellig, og knyt den til betydningen.';
+      const tail = L({ en: 'Look at the part that differs and tie it to the meaning.', da: 'Kig på den del der er forskellig, og knyt den til betydningen.' });
+      let rule = L({ en: 'Kanji that look alike. ', da: 'Kanji der ligner hinanden. ' }) + tail;
       if (onlyX.length || onlyY.length) {
-        rule = `Forskellen: ${x.c} har ${onlyX.join(' + ') || '—'}, ${y.c} har ${onlyY.join(' + ') || '—'}. ` + rule.split('. ')[1];
+        rule = L({
+          en: `The difference: ${x.c} has ${onlyX.join(' + ') || '—'}, ${y.c} has ${onlyY.join(' + ') || '—'}. `,
+          da: `Forskellen: ${x.c} har ${onlyX.join(' + ') || '—'}, ${y.c} har ${onlyY.join(' + ') || '—'}. `,
+        }) + tail;
       }
       return {
-        kind, label: 'Kanji der ligner hinanden', title: `${x.c} ↔ ${y.c}`, rule,
+        kind, label: L({ en: 'Look-alike kanji', da: 'Kanji der ligner hinanden' }), title: `${x.c} ↔ ${y.c}`, rule,
         rows: ks.map((k) => row(k, idx, { tag: partsText(k, idx) })),
       };
     }
@@ -491,17 +532,17 @@
       const subs = ids.map((id) => get(idx, id)).filter(Boolean);
       if (subs.length < 2) return null;
       return {
-        kind, label: 'Samme kanji, anden endelse', title: subs.map((s) => s.c).join(' ↔ '),
-        rule: 'Samme kanji, men endelsen (okurigana) skifter ordet. Læs hele ordet — ikke kun kanjiet.',
-        rows: subs.map((s) => row(s, idx, isVerb(s) ? { tag: TRANS_LABEL[transitivity(s)] } : null)),
+        kind, label: L({ en: 'Same kanji, different ending', da: 'Samme kanji, anden endelse' }), title: subs.map((s) => s.c).join(' ↔ '),
+        rule: L({ en: 'Same kanji, but the ending (okurigana) makes it a different word. Read the whole word — not just the kanji.', da: 'Samme kanji, men endelsen (okurigana) skifter ordet. Læs hele ordet — ikke kun kanjiet.' }),
+        rows: subs.map((s) => row(s, idx, isVerb(s) ? { tag: TRANS_LABEL(transitivity(s)) } : null)),
       };
     }
     if (kind === 'syn') {
       const subs = ids.map((id) => get(idx, id)).filter(Boolean);
       if (subs.length < 2) return null;
       return {
-        kind, label: 'Næsten samme betydning', title: subs.map((s) => s.c).join(' ↔ '),
-        rule: 'De betyder næsten det samme på engelsk. Find det ene ord der kun passer til hver — WaniKani godtager kun deres egne betydninger.',
+        kind, label: L({ en: 'Almost the same meaning', da: 'Næsten samme betydning' }), title: subs.map((s) => s.c).join(' ↔ '),
+        rule: L({ en: 'They mean almost the same in English. Find the one word that fits only each — WaniKani only accepts their own meanings.', da: 'De betyder næsten det samme på engelsk. Find det ene ord der kun passer til hver — WaniKani godtager kun deres egne betydninger.' }),
         rows: subs.map((s) => row(s, idx, { tag: (s.m || []).slice(0, 4).join(', ') })),
       };
     }
@@ -509,8 +550,8 @@
       const subs = ids.map((id) => get(idx, id)).filter(Boolean);
       if (subs.length < 2) return null;
       return {
-        kind, label: 'Deler et kanji', title: subs.map((s) => s.c).join(' ↔ '),
-        rule: 'Ordene deler et kanji, men betyder noget forskelligt. Brug det andet kanji i ordet som nøgle.',
+        kind, label: L({ en: 'Shares a kanji', da: 'Deler et kanji' }), title: subs.map((s) => s.c).join(' ↔ '),
+        rule: L({ en: 'The words share a kanji but mean different things. Use the other kanji in the word as the key.', da: 'Ordene deler et kanji, men betyder noget forskelligt. Brug det andet kanji i ordet som nøgle.' }),
         rows: subs.map((s) => row(s, idx)),
       };
     }
@@ -518,41 +559,43 @@
       const [w, k] = ids.map((id) => get(idx, id));
       if (!w || !k) return null;
       return {
-        kind, label: 'Kanji ≠ ord', title: `${w.c} er ikke bare ${k.c}`,
-        rule: 'Ordet har sin egen betydning og læsning. Kanjiets betydning er kun et spor — tjek endelsen og resten af ordet.',
+        kind, label: L({ en: 'Kanji ≠ word', da: 'Kanji ≠ ord' }), title: L({ en: `${w.c} isn't just ${k.c}`, da: `${w.c} er ikke bare ${k.c}` }),
+        rule: L({ en: 'The word has its own meaning and reading. The kanji\'s meaning is only a clue — check the ending and the rest of the word.', da: 'Ordet har sin egen betydning og læsning. Kanjiets betydning er kun et spor — tjek endelsen og resten af ordet.' }),
         rows: [row(w, idx), row(k, idx)],
       };
     }
     if (kind === 'onkun') {
       return {
         kind, label: 'On\'yomi / kun\'yomi',
-        title: rest === 'kun' ? 'Du brugte on\'yomi, hvor ordet læses med kun\'yomi' : 'Du brugte kun\'yomi, hvor ordet læses med on\'yomi',
-        rule: ONKUN_RULE, rows: [],
+        title: rest === 'kun'
+          ? L({ en: 'You used on\'yomi where the word uses kun\'yomi', da: 'Du brugte on\'yomi, hvor ordet læses med kun\'yomi' })
+          : L({ en: 'You used kun\'yomi where the word uses on\'yomi', da: 'Du brugte kun\'yomi, hvor ordet læses med on\'yomi' }),
+        rule: ONKUN_RULE(), rows: [],
       };
     }
     if (kind === 'irregular') {
       const s = get(idx, ids[0]);
       if (!s) return null;
       return {
-        kind, label: 'Særlig læsning', title: `${s.c} — ${primaryReading(s)}`,
-        rule: 'Læsningen kan ikke bygges af de kanji-læsninger WaniKani har lært dig (jukujikun / undtagelse, som 今日 きょう og 大人 おとな). Lær den som et helt ord.',
+        kind, label: L({ en: 'Special reading', da: 'Særlig læsning' }), title: `${s.c} — ${primaryReading(s)}`,
+        rule: L({ en: 'This reading can\'t be built from the kanji readings WaniKani taught you (jukujikun / an exception, like 今日 きょう and 大人 おとな). Learn it as a whole word.', da: 'Læsningen kan ikke bygges af de kanji-læsninger WaniKani har lært dig (jukujikun / undtagelse, som 今日 きょう og 大人 おとな). Lær den som et helt ord.' }),
         rows: [row(s, idx)],
       };
     }
     if (kind === 'read') {
       const map = {
-        gem: ['Lille っ', 'Når en on\'yomi på く/つ/ち/き møder k/s/t/p, bliver den tit til lille っ (学校 がっこう, 一回 いっかい).'],
-        dak: ['Rendaku / ゛', 'I sammensatte ord bliver første lyd i andet led tit stemt: 手紙 てがみ, 人々 ひとびと.'],
-        long: ['Lange vokaler', 'On\'yomi ender tit på う/い (こう, しょう, せい, きゅう). Kun\'yomi er oftere korte.'],
-        small: ['Lille ゃ/ゅ/ょ', 'きょ = én stavelse (kyo), きよ = to (ki-yo).'],
-        n: ['ん', 'Skriv "nn" for ん foran en vokal.'],
+        gem: [L({ en: 'Small っ', da: 'Lille っ' }), L({ en: 'When an on\'yomi ending in く/つ/ち/き meets k/s/t/p, it often becomes a small っ (学校 がっこう, 一回 いっかい).', da: 'Når en on\'yomi på く/つ/ち/き møder k/s/t/p, bliver den tit til lille っ (学校 がっこう, 一回 いっかい).' })],
+        dak: ['Rendaku / ゛', L({ en: 'In compounds the first sound of the second part is often voiced: 手紙 てがみ, 人々 ひとびと.', da: 'I sammensatte ord bliver første lyd i andet led tit stemt: 手紙 てがみ, 人々 ひとびと.' })],
+        long: [L({ en: 'Long vowels', da: 'Lange vokaler' }), L({ en: 'On\'yomi often end in う/い (こう, しょう, せい, きゅう). Kun\'yomi are more often short.', da: 'On\'yomi ender tit på う/い (こう, しょう, せい, きゅう). Kun\'yomi er oftere korte.' })],
+        small: [L({ en: 'Small ゃ/ゅ/ょ', da: 'Lille ゃ/ゅ/ょ' }), L({ en: 'きょ = one syllable (kyo), きよ = two (ki-yo).', da: 'きょ = én stavelse (kyo), きよ = to (ki-yo).' })],
+        n: ['ん', L({ en: 'Type "nn" for ん before a vowel.', da: 'Skriv "nn" for ん foran en vokal.' })],
       };
-      const [title, rule] = map[rest] || ['Læsefejl', ''];
-      return { kind, label: 'Læsefejl', title, rule, rows: [] };
+      const [title, rule] = map[rest] || [L({ en: 'Reading mistake', da: 'Læsefejl' }), ''];
+      return { kind, label: L({ en: 'Reading mistake', da: 'Læsefejl' }), title, rule, rows: [] };
     }
     if (kind === 'tip') {
       const t = TIPS.find((x) => (x.end || x.start) === rest);
-      return t ? { kind, label: 'Grammatik', title: (t.start ? rest + '～' : '～' + rest), rule: t.text, rows: [] } : null;
+      return t ? { kind, label: L({ en: 'Grammar', da: 'Grammatik' }), title: (t.start ? rest + '～' : '～' + rest), rule: L(t), rows: [] } : null;
     }
     return null;
   }
@@ -583,8 +626,10 @@
     let loose = 0;
     for (const g of guesses) {
       const o = g.s;
-      const said = q === 'reading' ? 'læsningen' : 'betydningen';
-      const body = `Du skrev ${said} af ${o.c} (${q === 'reading' ? primaryReading(o) : primaryMeaning(o)}).`;
+      const val = q === 'reading' ? primaryReading(o) : primaryMeaning(o);
+      const body = q === 'reading'
+        ? L({ en: `You wrote the reading of ${o.c} (${val}).`, da: `Du skrev læsningen af ${o.c} (${val}).` })
+        : L({ en: `You wrote the meaning of ${o.c} (${val}).`, da: `Du skrev betydningen af ${o.c} (${val}).` });
       if (partners.some((p) => p.id === o.id)) { add(pairKey('pair', s.id, o.id), { body, guide: pairGuide(s, o, q, answer, true) }); strong = true; continue; }
       const look = lookalikeKanjiPair(s, o, idx);
       if (look) { add(pairKey('look', look[0], look[1]), { body }); strong = true; continue; }
@@ -593,7 +638,10 @@
       }
       if (s.t !== 'kanji' && o.t === 'kanji' && kanjiOf(s.c).includes(o.c)) {
         add('kanjionly:' + s.id + '|' + o.id, {
-          body: `${body} Ordet ${s.c} betyder "${primaryMeaning(s)}"${q === 'reading' ? ' og læses ' + primaryReading(s) : ''}.`,
+          body: body + ' ' + L({
+            en: `The word ${s.c} means "${primaryMeaning(s)}"${q === 'reading' ? ' and is read ' + primaryReading(s) : ''}.`,
+            da: `Ordet ${s.c} betyder "${primaryMeaning(s)}"${q === 'reading' ? ' og læses ' + primaryReading(s) : ''}.`,
+          }),
         });
         strong = true; continue;
       }
@@ -609,13 +657,13 @@
 
     // 2. Transitivity pair, even when the answer was something else entirely.
     if (!out.keys.some((k) => k.startsWith('pair:'))) {
-      for (const p of partners.slice(0, 2)) add(pairKey('pair', s.id, p.id), { body: `${s.c} har en makker: ${p.c}. Hold dem adskilt.`, guide: pairGuide(s, p, q, answer, false) });
+      for (const p of partners.slice(0, 2)) add(pairKey('pair', s.id, p.id), { body: L({ en: `${s.c} has a partner: ${p.c}. Keep them apart.`, da: `${s.c} har en makker: ${p.c}. Hold dem adskilt.` }), guide: pairGuide(s, p, q, answer, false) });
     }
 
     // 3. A kanji that looks like other kanji you know.
     if (s.t === 'kanji' && !out.keys.some((k) => k.startsWith('look:'))) {
       for (const o of lookalikesOf(s, idx).slice(0, 2)) {
-        add(pairKey('look', s.c, o.c), { body: `${s.c} ligner ${o.c} — kig efter forskellen.`, soft: true });
+        add(pairKey('look', s.c, o.c), { body: L({ en: `${s.c} looks like ${o.c} — look for the difference.`, da: `${s.c} ligner ${o.c} — kig efter forskellen.` }), soft: true });
       }
     }
 
@@ -628,9 +676,13 @@
       if (s.t !== 'kanji' && hasKanji(s.c) && best) {
         const want = readingStyle(s.c, best, idx);
         const got = readingStyle(s.c, answer, idx);
-        if (want === null) add('irregular:' + s.id, { body: `Du skrev ${kanaOnly(answer)}.` });
+        if (want === null) add('irregular:' + s.id, { body: L({ en: `You wrote ${kanaOnly(answer)}.`, da: `Du skrev ${kanaOnly(answer)}.` }) });
         else if (want && got && got !== want && (want === 'on' || want === 'kun')) {
-          add('onkun:' + want, { body: `${s.c} læses ${best} (${want === 'kun' ? 'kun\'yomi' : 'on\'yomi'}). Du skrev ${kanaOnly(answer)} (${got === 'on' ? 'on\'yomi' : got === 'kun' ? 'kun\'yomi' : 'blandet'}).` });
+          const style = (x) => (x === 'on' ? 'on\'yomi' : x === 'kun' ? 'kun\'yomi' : L({ en: 'mixed', da: 'blandet' }));
+          add('onkun:' + want, { body: L({
+            en: `${s.c} is read ${best} (${style(want)}). You wrote ${kanaOnly(answer)} (${style(got)}).`,
+            da: `${s.c} læses ${best} (${style(want)}). Du skrev ${kanaOnly(answer)} (${style(got)}).`,
+          }) });
         }
       }
     }
@@ -732,16 +784,24 @@
     if (partners.length) {
       const names = partners.map((p) => p.c).join(' / ');
       push('pair', q === 'meaning'
-        ? `${s.c} har en makker: ${names}. Gør NOGEN det ved NOGET (を), eller sker det af sig selv (が)? Husk "… something" vs. "to be …".`
-        : `${s.c} har en makker: ${names}. Kig nøje på endelsen før du skriver læsningen.`);
+        ? L({
+          en: `${s.c} has a partner: ${names}. Does SOMEONE do it TO SOMETHING (を), or does it happen by itself (が)? Think "… something" vs. "to be …".`,
+          da: `${s.c} har en makker: ${names}. Gør NOGEN det ved NOGET (を), eller sker det af sig selv (が)? Husk "… something" vs. "to be …".`,
+        })
+        : L({
+          en: `${s.c} has a partner: ${names}. Look closely at the ending before you type the reading.`,
+          da: `${s.c} har en makker: ${names}. Kig nøje på endelsen før du skriver læsningen.`,
+        }));
     }
 
     // 2. What you've done wrong on this item before.
     const sameQ = entries.filter((e) => e.q === q);
     if (sameQ.length) {
-      const last = sameQ[0];
-      push('history', `Du har fejlet ${q === 'reading' ? 'læsningen' : 'betydningen'} ${sameQ.length} ${sameQ.length === 1 ? 'gang' : 'gange'}` +
-        (last.a ? ` — sidst skrev du "${last.a}", og det var forkert.` : '.'));
+      const last = sameQ[0], n = sameQ.length;
+      push('history', L({
+        en: `You've missed the ${q} ${n} ${n === 1 ? 'time' : 'times'}` + (last.a ? ` — last time you wrote "${last.a}", which was wrong.` : '.'),
+        da: `Du har fejlet ${q === 'reading' ? 'læsningen' : 'betydningen'} ${n} ${n === 1 ? 'gang' : 'gange'}` + (last.a ? ` — sidst skrev du "${last.a}", og det var forkert.` : '.'),
+      }));
     }
 
     // 3. Patterns you've hit on this item, as rules (never the answer).
@@ -751,18 +811,20 @@
       const [kind, rest] = [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)];
       const others = rest.split('|').map((x) => (/^\d+$/.test(x) ? get(idx, Number(x)) : idx.kanjiByChar.get(x))).filter((o) => o && o.id !== s.id);
       const other = others[0];
-      if (kind === 'look' && other) push('look', `Du har forvekslet ${s.t === 'kanji' ? s.c : rest.split('|').join(' og ')} med et kanji der ligner før — kig efter forskellen.`);
-      else if (kind === 'okuri' && other) push('okuri', `Pas på endelsen — ${other.c} ligner, men er et andet ord.`);
-      else if (kind === 'kanjionly' && q === 'meaning') push('kanjionly', `Ordet betyder ikke bare det samme som kanjiet — tænk på hele ordet.`);
-      else if (kind === 'syn' && other && q === 'meaning') push('syn', `Du har blandet det sammen med ${other.c} før (næsten samme betydning).`);
-      else if (kind === 'same' && other) push('same', `Du har forvekslet det med ${other.c} før — de deler et kanji.`);
+      if (kind === 'look' && other) {
+        const what = s.t === 'kanji' ? s.c : rest.split('|').join(L({ en: ' and ', da: ' og ' }));
+        push('look', L({ en: `You've mixed up ${what} with a look-alike kanji before — look for the difference.`, da: `Du har forvekslet ${what} med et kanji der ligner før — kig efter forskellen.` }));
+      } else if (kind === 'okuri' && other) push('okuri', L({ en: `Watch the ending — ${other.c} looks similar but is a different word.`, da: `Pas på endelsen — ${other.c} ligner, men er et andet ord.` }));
+      else if (kind === 'kanjionly' && q === 'meaning') push('kanjionly', L({ en: 'The word doesn\'t just mean the same as the kanji — think of the whole word.', da: 'Ordet betyder ikke bare det samme som kanjiet — tænk på hele ordet.' }));
+      else if (kind === 'syn' && other && q === 'meaning') push('syn', L({ en: `You've confused it with ${other.c} before (almost the same meaning).`, da: `Du har blandet det sammen med ${other.c} før (næsten samme betydning).` }));
+      else if (kind === 'same' && other) push('same', L({ en: `You've confused it with ${other.c} before — they share a kanji.`, da: `Du har forvekslet det med ${other.c} før — de deler et kanji.` }));
       else if (q === 'reading') {
-        if (kind === 'onkun') push('onkun', 'Du har blandet on\'yomi og kun\'yomi her før. Kanji + hiragana → oftest kun\'yomi; flere kanji sammen → oftest on\'yomi.');
-        if (k === 'read:gem') push('read', 'Pas på lille っ.');
-        if (k === 'read:long') push('read', 'Pas på lange vokaler (う/い efter on\'yomi).');
-        if (k === 'read:dak') push('read', 'Pas på ゛ — rendaku i andet led?');
-        if (k === 'read:small') push('read', 'Pas på lille ゃ/ゅ/ょ.');
-        if (kind === 'irregular') push('irregular', 'Særlig læsning — ikke den normale kanji-læsning.');
+        if (kind === 'onkun') push('onkun', L({ en: 'You\'ve mixed up on\'yomi and kun\'yomi here before. Kanji + hiragana → usually kun\'yomi; several kanji together → usually on\'yomi.', da: 'Du har blandet on\'yomi og kun\'yomi her før. Kanji + hiragana → oftest kun\'yomi; flere kanji sammen → oftest on\'yomi.' }));
+        if (k === 'read:gem') push('read', L({ en: 'Watch out for a small っ.', da: 'Pas på lille っ.' }));
+        if (k === 'read:long') push('read', L({ en: 'Watch out for long vowels (う/い after on\'yomi).', da: 'Pas på lange vokaler (う/い efter on\'yomi).' }));
+        if (k === 'read:dak') push('read', L({ en: 'Watch the ゛ — rendaku in the second part?', da: 'Pas på ゛ — rendaku i andet led?' }));
+        if (k === 'read:small') push('read', L({ en: 'Watch out for small ゃ/ゅ/ょ.', da: 'Pas på lille ゃ/ゅ/ょ.' }));
+        if (kind === 'irregular') push('irregular', L({ en: 'Special reading — not the usual kanji reading.', da: 'Særlig læsning — ikke den normale kanji-læsning.' }));
       }
     }
     return out.slice(0, 3);
@@ -803,79 +865,117 @@
     const c = s.c, r = primaryReading(s);
     const forms = [];
     const both = (label, f) => forms.push({ label, c: f(c, 'c'), r: f(r, 'r') });
+    const F = {
+      masu: L({ en: 'polite (ます)', da: 'høflig (ます)' }),
+      nai: L({ en: 'negative (ない)', da: 'nægtende (ない)' }),
+      ta: L({ en: 'past (た)', da: 'fortid (た)' }),
+      te: L({ en: 'て-form', da: 'て-form' }),
+      pot: L({ en: 'can (potential)', da: 'kan (potentiel)' }),
+      vol: L({ en: 'let\'s (よう)', da: 'lad os (よう)' }),
+    };
     if (kind === 'godan') {
       const last = r[r.length - 1], row = GODAN[last];
       if (!row) return null;
       const iku = /(行く|いく)$/.test(c) && r.endsWith('いく');
       const aru = c === 'ある' || c === '有る' || c === '在る';
       const te = (w) => (iku ? w.slice(0, -1) + 'って' : w.slice(0, -1) + row[4]);
-      both('høflig (ます)', (w) => w.slice(0, -1) + row[1] + 'ます');
-      both('nægtende (ない)', (w) => (aru ? 'ない' : w.slice(0, -1) + row[0] + 'ない'));
-      both('fortid (た)', (w) => pastOf(te(w)));
-      both('て-form', te);
-      both('kan (potentiel)', (w) => w.slice(0, -1) + row[2] + 'る');
-      both('lad os (よう)', (w) => w.slice(0, -1) + row[3] + 'う');
+      both(F.masu, (w) => w.slice(0, -1) + row[1] + 'ます');
+      both(F.nai, (w) => (aru ? 'ない' : w.slice(0, -1) + row[0] + 'ない'));
+      both(F.ta, (w) => pastOf(te(w)));
+      both(F.te, te);
+      both(F.pot, (w) => w.slice(0, -1) + row[2] + 'る');
+      both(F.vol, (w) => w.slice(0, -1) + row[3] + 'う');
       const looksIchidan = last === 'る' && ['i', 'e'].includes(VOWEL[r[r.length - 2]]);
+      const rows = row.slice(0, 4).join('/');
       return {
-        kind, label: 'Godan-verbum (u-verbum)',
-        explain: `Sidste stavelse (${last}) skifter række: ${row.slice(0, 4).join('/')}. て/た-formen følger endelsen: う/つ/る → って, む/ぶ/ぬ → んで, く → いて, ぐ → いで, す → して.`,
+        kind, label: L({ en: 'Godan verb (u-verb)', da: 'Godan-verbum (u-verbum)' }),
+        explain: L({
+          en: `The last syllable (${last}) changes row: ${rows}. The て/た form follows the ending: う/つ/る → って, む/ぶ/ぬ → んで, く → いて, ぐ → いで, す → して.`,
+          da: `Sidste stavelse (${last}) skifter række: ${rows}. て/た-formen følger endelsen: う/つ/る → って, む/ぶ/ぬ → んで, く → いて, ぐ → いで, す → して.`,
+        }),
         note: looksIchidan
-          ? `OBS: ${c} ender på -${r.slice(-2)} og ligner et ichidan-verbum, men er godan — en undtagelse ligesom 帰る, 入る, 切る, 知る, 走る. Derfor ${forms[0].c}, ikke ${c.slice(0, -1)}ます.`
-          : (iku ? '行く er den eneste undtagelse: て-formen er 行って (ikke 行いて).' : ''),
+          ? L({
+            en: `NOTE: ${c} ends in -${r.slice(-2)} and looks like an ichidan verb, but it's godan — an exception like 帰る, 入る, 切る, 知る, 走る. So ${forms[0].c}, not ${c.slice(0, -1)}ます.`,
+            da: `OBS: ${c} ender på -${r.slice(-2)} og ligner et ichidan-verbum, men er godan — en undtagelse ligesom 帰る, 入る, 切る, 知る, 走る. Derfor ${forms[0].c}, ikke ${c.slice(0, -1)}ます.`,
+          })
+          : (iku ? L({ en: '行く is the one exception: its て-form is 行って (not 行いて).', da: '行く er den eneste undtagelse: て-formen er 行って (ikke 行いて).' }) : ''),
         forms,
       };
     }
     if (kind === 'ichidan' || kind === 'ichidan?') {
       const st = (w) => w.slice(0, -1);
-      both('høflig (ます)', (w) => st(w) + 'ます');
-      both('nægtende (ない)', (w) => st(w) + 'ない');
-      both('fortid (た)', (w) => st(w) + 'た');
-      both('て-form', (w) => st(w) + 'て');
-      both('kan (potentiel)', (w) => st(w) + 'られる');
-      both('lad os (よう)', (w) => st(w) + 'よう');
+      both(F.masu, (w) => st(w) + 'ます');
+      both(F.nai, (w) => st(w) + 'ない');
+      both(F.ta, (w) => st(w) + 'た');
+      both(F.te, (w) => st(w) + 'て');
+      both(F.pot, (w) => st(w) + 'られる');
+      both(F.vol, (w) => st(w) + 'よう');
       return {
-        kind: 'ichidan', label: 'Ichidan-verbum (ru-verbum)' + (kind === 'ichidan?' ? ' — formodet' : ''),
-        explain: `Fjern bare る og sæt endelsen på: ${c} → ${forms[0].c}, ${forms[1].c}, ${forms[2].c}. Ichidan-verber ender altid på -iる eller -eる.`,
+        kind: 'ichidan',
+        label: L({ en: 'Ichidan verb (ru-verb)', da: 'Ichidan-verbum (ru-verbum)' }) + (kind === 'ichidan?' ? L({ en: ' — guessed', da: ' — formodet' }) : ''),
+        explain: L({
+          en: `Just drop る and add the ending: ${c} → ${forms[0].c}, ${forms[1].c}, ${forms[2].c}. Ichidan verbs always end in -iる or -eる.`,
+          da: `Fjern bare る og sæt endelsen på: ${c} → ${forms[0].c}, ${forms[1].c}, ${forms[2].c}. Ichidan-verber ender altid på -iる eller -eる.`,
+        }),
         note: '', forms,
       };
     }
     if (kind === 'suru') {
       const st = (w) => w.slice(0, -2);
-      [['høflig (ます)', 'します'], ['nægtende (ない)', 'しない'], ['fortid (た)', 'した'], ['て-form', 'して'], ['kan (potentiel)', 'できる'], ['lad os (よう)', 'しよう']]
+      [[F.masu, 'します'], [F.nai, 'しない'], [F.ta, 'した'], [F.te, 'して'], [F.pot, 'できる'], [F.vol, 'しよう']]
         .forEach(([l, e]) => both(l, (w) => st(w) + e));
-      return { kind, label: 'する-verbum', explain: 'する er uregelmæssigt: します, しない, した, して — og "kan" hedder できる.', note: '', forms };
+      return {
+        kind, label: L({ en: 'する verb', da: 'する-verbum' }),
+        explain: L({ en: 'する is irregular: します, しない, した, して — and "can" is できる.', da: 'する er uregelmæssigt: します, しない, した, して — og "kan" hedder できる.' }),
+        note: '', forms,
+      };
     }
     if (kind === 'surunoun') {
-      return { kind, label: 'Navneord + する', explain: `${c} er et navneord, men kan blive et verbum med する: ${c}する → ${c}します, ${c}した.`, note: '', forms: [] };
+      return {
+        kind, label: L({ en: 'Noun + する', da: 'Navneord + する' }),
+        explain: L({ en: `${c} is a noun, but becomes a verb with する: ${c}する → ${c}します, ${c}した.`, da: `${c} er et navneord, men kan blive et verbum med する: ${c}する → ${c}します, ${c}した.` }),
+        note: '', forms: [],
+      };
     }
     if (kind === 'kuru') {
       const st = (w, k) => w.slice(0, -2) + (k === 'c' && w.endsWith('来る') ? '来' : '');
-      [['høflig (ます)', 'き', 'ます'], ['nægtende (ない)', 'こ', 'ない'], ['fortid (た)', 'き', 'た'], ['て-form', 'き', 'て'], ['kan (potentiel)', 'こ', 'られる'], ['lad os (よう)', 'こ', 'よう']]
+      [[F.masu, 'き', 'ます'], [F.nai, 'こ', 'ない'], [F.ta, 'き', 'た'], [F.te, 'き', 'て'], [F.pot, 'こ', 'られる'], [F.vol, 'こ', 'よう']]
         .forEach(([l, v, e]) => both(l, (w, k) => st(w, k) + (k === 'c' && w.endsWith('来る') ? '' : v) + e));
-      return { kind, label: 'くる (uregelmæssigt)', explain: '来る skifter vokal i stammen: き(ます), こ(ない), き(た).', note: '', forms };
+      return {
+        kind, label: L({ en: 'くる (irregular)', da: 'くる (uregelmæssigt)' }),
+        explain: L({ en: '来る changes the vowel in its stem: き(ます), こ(ない), き(た).', da: '来る skifter vokal i stammen: き(ます), こ(ない), き(た).' }),
+        note: '', forms,
+      };
     }
     if (kind === 'iadj') {
       const ii = /(いい|良い)$/.test(c) && r.endsWith('いい');
       const st = (w) => (ii ? w.slice(0, -2) + (w === c && c.endsWith('良い') ? '良' : 'よ') : w.slice(0, -1));
-      both('nægtende', (w) => st(w) + 'くない');
-      both('fortid', (w) => st(w) + 'かった');
-      both('て-form', (w) => st(w) + 'くて');
-      both('som adverbium', (w) => st(w) + 'く');
-      both('som navneord (さ)', (w) => st(w) + 'さ');
+      both(L({ en: 'negative', da: 'nægtende' }), (w) => st(w) + 'くない');
+      both(L({ en: 'past', da: 'fortid' }), (w) => st(w) + 'かった');
+      both(F.te, (w) => st(w) + 'くて');
+      both(L({ en: 'as adverb', da: 'som adverbium' }), (w) => st(w) + 'く');
+      both(L({ en: 'as noun (さ)', da: 'som navneord (さ)' }), (w) => st(w) + 'さ');
       return {
-        kind, label: 'い-adjektiv',
-        explain: 'Det sidste い bøjes: ～くない (ikke), ～かった (var), ～くて (og), ～く (adverbium).',
-        note: ii ? 'いい er uregelmæssig: den bøjes fra よい — よくない, よかった.' : '',
+        kind, label: L({ en: 'い-adjective', da: 'い-adjektiv' }),
+        explain: L({ en: 'The final い conjugates: ～くない (not), ～かった (was), ～くて (and), ～く (adverb).', da: 'Det sidste い bøjes: ～くない (ikke), ～かった (var), ～くて (og), ～く (adverbium).' }),
+        note: ii ? L({ en: 'いい is irregular: it conjugates from よい — よくない, よかった.', da: 'いい er uregelmæssig: den bøjes fra よい — よくない, よかった.' }) : '',
         forms,
       };
     }
     if (kind === 'naadj') {
-      [['nu', 'だ'], ['nægtende', 'じゃない'], ['fortid', 'だった'], ['foran navneord', 'な'], ['som adverbium', 'に']]
+      [[L({ en: 'now', da: 'nu' }), 'だ'], [L({ en: 'negative', da: 'nægtende' }), 'じゃない'], [L({ en: 'past', da: 'fortid' }), 'だった'],
+        [L({ en: 'before a noun', da: 'foran navneord' }), 'な'], [L({ en: 'as adverb', da: 'som adverbium' }), 'に']]
         .forEach(([l, e]) => both(l, (w) => w + e));
       return {
-        kind, label: 'な-adjektiv',
-        explain: `Bøjes ikke selv — det er hjælpeordet der bøjes: ${c}だ, ${c}じゃない, ${c}だった, ${c}な + navneord.`,
-        note: /い$/.test(c) ? `OBS: ${c} ender på い, men er et な-adjektiv (som きれい, 有名). Derfor ${c}じゃない, ikke ${c.slice(0, -1)}くない.` : '',
+        kind, label: L({ en: 'な-adjective', da: 'な-adjektiv' }),
+        explain: L({
+          en: `It doesn't conjugate itself — the helper word does: ${c}だ, ${c}じゃない, ${c}だった, ${c}な + noun.`,
+          da: `Bøjes ikke selv — det er hjælpeordet der bøjes: ${c}だ, ${c}じゃない, ${c}だった, ${c}な + navneord.`,
+        }),
+        note: /い$/.test(c) ? L({
+          en: `NOTE: ${c} ends in い but is a な-adjective (like きれい, 有名). So ${c}じゃない, not ${c.slice(0, -1)}くない.`,
+          da: `OBS: ${c} ender på い, men er et な-adjektiv (som きれい, 有名). Derfor ${c}じゃない, ikke ${c.slice(0, -1)}くない.`,
+        }) : '',
         forms,
       };
     }

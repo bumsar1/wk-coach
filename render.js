@@ -2,6 +2,8 @@
  * WaniKani (inside a shadow root) and by the overview page. */
 (function (root) {
   'use strict';
+  const L = (o) => (root.WKL ? root.WKL.L(o) : o.en);
+  const nth = (n) => L({ en: `${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'} time`, da: `${n}. gang` });
 
   const css = `
   .wkc-card { font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
@@ -78,7 +80,7 @@
     const box = el('div', 'wkc-card wkc-k-' + kind);
     const top = el('div', 'wkc-top');
     top.appendChild(el('span', 'wkc-label', hint.label || 'Tip'));
-    if (extra.repeat && extra.repeat > 1) top.appendChild(el('span', 'wkc-repeat', `${extra.repeat}. gang`));
+    if (extra.repeat && extra.repeat > 1) top.appendChild(el('span', 'wkc-repeat', nth(extra.repeat)));
     box.appendChild(top);
     if (hint.title) box.appendChild(el('div', 'wkc-title', hint.title));
     if (hint.body) box.appendChild(el('p', 'wkc-body', hint.body));
@@ -108,7 +110,7 @@
     if (!list || !list.length) return null;
     const box = el('div', 'wkc-card wkc-k-conj');
     const top = el('div', 'wkc-top');
-    top.appendChild(el('span', 'wkc-label', 'Bøjning'));
+    top.appendChild(el('span', 'wkc-label', L({ en: 'Conjugation', da: 'Bøjning' })));
     box.appendChild(top);
     for (const j of list) {
       box.appendChild(el('div', 'wkc-title', (j.of ? j.of + ' — ' : '') + j.label));
@@ -144,17 +146,17 @@
     extra = extra || {};
     const box = el('div', 'wkc-card wkc-k-pair wkc-guide');
     const top = el('div', 'wkc-top');
-    top.appendChild(el('span', 'wkc-label', 'Transitiv / intransitiv'));
-    if (extra.repeat && extra.repeat > 1) top.appendChild(el('span', 'wkc-repeat', `${extra.repeat}. gang`));
+    top.appendChild(el('span', 'wkc-label', L({ en: 'Transitive / intransitive', da: 'Transitiv / intransitiv' })));
+    if (extra.repeat && extra.repeat > 1) top.appendChild(el('span', 'wkc-repeat', nth(extra.repeat)));
     box.appendChild(top);
 
     const right = el('div', 'wkc-right');
-    right.appendChild(el('div', null, `Rigtigt svar for ${g.asked.c}:`));
+    right.appendChild(el('div', null, L({ en: `Correct answer for ${g.asked.c}:`, da: `Rigtigt svar for ${g.asked.c}:` })));
     right.appendChild(el('b', null, g.right));
     if (g.answer) {
-      const yours = el('div', null, 'Du skrev: ');
+      const yours = el('div', null, L({ en: 'You wrote: ', da: 'Du skrev: ' }));
       yours.appendChild(el('s', null, g.answer));
-      if (g.mixedUp) yours.append(` — det er ${g.other.c}'s ${g.q === 'reading' ? 'læsning' : 'betydning'}.`);
+      if (g.mixedUp) yours.append(L({ en: ` — that's ${g.other.c}'s ${g.q}.`, da: ` — det er ${g.other.c}'s ${g.q === 'reading' ? 'læsning' : 'betydning'}.` }));
       right.appendChild(yours);
     }
     box.appendChild(right);
@@ -162,11 +164,11 @@
     const sides = el('div', 'wkc-sides');
     for (const x of [g.asked, g.other]) {
       const d = el('div', 'wkc-side' + (x.asked ? ' asked' : ''));
-      d.appendChild(el('div', 'who', x.asked ? 'Det blev du spurgt om' : 'Partneren'));
+      d.appendChild(el('div', 'who', x.asked ? L({ en: 'You were asked', da: 'Det blev du spurgt om' }) : L({ en: 'The partner', da: 'Partneren' })));
       d.appendChild(el('div', 'big', x.c));
       d.appendChild(el('div', 'rd', x.r));
       d.appendChild(el('div', 'mn', x.m));
-      d.appendChild(el('div', 'tt', `${x.t === 'tr' ? 'Transitiv' : 'Intransitiv'} — ${x.who.toLowerCase()} (${x.particle})`));
+      d.appendChild(el('div', 'tt', `${x.t === 'tr' ? L({ en: 'Transitive', da: 'Transitiv' }) : L({ en: 'Intransitive', da: 'Intransitiv' })} — ${x.who} (${x.particle})`));
       d.appendChild(el('div', 'ex', x.example));
       sides.appendChild(d);
     }
@@ -174,8 +176,8 @@
 
     const steps = el('ol', 'wkc-steps');
     const add = (t) => steps.appendChild(el('li', null, t));
-    add(`Spørg: gør NOGEN det ved NOGET (を)? → transitiv. Sker det af sig selv (が)? → intransitiv.`);
-    add(`Kig på endelsen: ${g.rule}`);
+    add(L({ en: 'Ask: does SOMEONE do it TO SOMETHING (を)? → transitive. Does it happen by itself (が)? → intransitive.', da: 'Spørg: gør NOGEN det ved NOGET (を)? → transitiv. Sker det af sig selv (が)? → intransitiv.' }));
+    add(L({ en: 'Look at the ending: ', da: 'Kig på endelsen: ' }) + g.rule);
     add(g.wkTip);
     box.appendChild(steps);
     return box;

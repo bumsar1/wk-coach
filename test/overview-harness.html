@@ -6,6 +6,6 @@ const x = new XMLHttpRequest(); x.open('GET', '../overview.html' + v, false); x.
 document.open();
 document.write(x.responseText
   .replace(/(src|href)="([^"#:]+\.(js|css))"/g, '$1="$2' + v + '"')
-  .replace('<head>', '<head><base href="../"><script src="test/mock-chrome.js' + v + '"><\/script><script src="engine.js' + v + '"><\/script><script src="background.js' + v + '"><\/script>'));
+  .replace('<head>', '<head><base href="../"><script src="test/mock-chrome.js' + v + '"><\/script><script src="i18n.js' + v + '"><\/script><script src="engine.js' + v + '"><\/script><script src="background.js' + v + '"><\/script>'));
 document.close();
 </script></head><body></body></html>

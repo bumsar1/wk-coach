@@ -4,6 +4,8 @@
   'use strict';
   const TAG = 'wk-fejlcoach';
   const R = globalThis.WKCoachRender;
+  const L = (o) => globalThis.WKL.L(o);
+  const useLang = (res) => { if (res && res.lang) globalThis.WKL.set(res.lang); };
   let host = null, shadow = null, shownFor = '', sticky = false, lastKey = '', lastAt = 0, watchTimer = null;
 
   const headerChars = () => (document.querySelector('.character-header__characters')?.textContent || '').trim();
@@ -47,7 +49,7 @@
     const head = R.el('div', 'head');
     head.appendChild(R.el('span', null, 'WK Fejlcoach'));
     const x = R.el('button', null, '✕');
-    x.title = 'Luk';
+    x.title = L({ en: 'Close', da: 'Luk' });
     x.addEventListener('click', () => hide(true));
     head.appendChild(x);
     wrap.appendChild(head);
@@ -67,26 +69,26 @@
     wrap.appendChild(list);
     const shown = gi >= 0 ? 1 : 2;
     if (hints.length > shown) {
-      const more = R.el('button', 'more', `+ ${hints.length - shown} mere`);
+      const more = R.el('button', 'more', L({ en: `+ ${hints.length - shown} more`, da: `+ ${hints.length - shown} mere` }));
       more.addEventListener('click', () => { hints.slice(shown).forEach(addCard); more.remove(); });
       wrap.appendChild(more);
     }
     if (res.subjectId != null) {
       const f = R.el('div', 'foot');
-      const a = R.el('a', null, 'Se hele forklaringen og bøjningen →');
+      const a = R.el('a', null, L({ en: 'See the full explanation and conjugation →', da: 'Se hele forklaringen og bøjningen →' }));
       a.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'openOverview', id: res.subjectId }));
       f.appendChild(a);
       wrap.appendChild(f);
     }
     if (!res.haveData) {
-      const f = R.el('div', 'foot', 'Tilføj dit WaniKani API-token for at se par og kanji der ligner hinanden. ');
-      const a = R.el('a', null, 'Åbn oversigten');
+      const f = R.el('div', 'foot', L({ en: 'Add your WaniKani API token to see pairs and look-alike kanji. ', da: 'Tilføj dit WaniKani API-token for at se par og kanji der ligner hinanden. ' }));
+      const a = R.el('a', null, L({ en: 'Open the overview', da: 'Åbn oversigten' }));
       a.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'openOverview' }));
       f.appendChild(a);
       wrap.appendChild(f);
     }
     if (gi >= 0) {
-      const keep = R.el('div', 'foot', 'Bliver stående mens du fortsætter — luk med ✕.');
+      const keep = R.el('div', 'foot', L({ en: 'Stays open while you continue — close with ✕.', da: 'Bliver stående mens du fortsætter — luk med ✕.' }));
       wrap.insertBefore(keep, wrap.children[1]);
     }
     shadow.appendChild(wrap);
@@ -107,6 +109,7 @@
     if (!onDashboard()) { if (shadow && shadow.querySelector('.brief')) hide(); return; }
     let res;
     try { res = await chrome.runtime.sendMessage({ type: 'briefing' }); } catch (e) { return; }
+    useLang(res);
     if (!res || !res.items || !res.items.length || res.hiddenOn === today()) return;
     ensureHost();
     shadow.innerHTML = '';
@@ -134,13 +137,13 @@
     shadow.appendChild(style);
     const box = R.el('div', 'brief');
     const head = R.el('div', 'head');
-    head.appendChild(R.el('b', null, 'Husk før du starter'));
+    head.appendChild(R.el('b', null, L({ en: 'Remember before you start', da: 'Husk før du starter' })));
     const x = R.el('button', null, '✕');
-    x.title = 'Luk';
+    x.title = L({ en: 'Close', da: 'Luk' });
     x.addEventListener('click', () => hide(true));
     head.appendChild(x);
     box.appendChild(head);
-    box.appendChild(R.el('div', 'sub', 'Det du fejlede senest. Klik for forklaringen.'));
+    box.appendChild(R.el('div', 'sub', L({ en: 'What you missed most recently. Click for the explanation.', da: 'Det du fejlede senest. Klik for forklaringen.' })));
     for (const it of res.items) {
       const row = R.el('button', 'it');
       row.appendChild(R.el('span', 'jp', it.c || '?'));
@@ -156,9 +159,9 @@
       box.appendChild(row);
     }
     const foot = R.el('div', 'foot');
-    const all = R.el('a', null, 'Åbn oversigten');
+    const all = R.el('a', null, L({ en: 'Open the overview', da: 'Åbn oversigten' }));
     all.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'openOverview' }));
-    const later = R.el('a', null, 'Skjul resten af dagen');
+    const later = R.el('a', null, L({ en: 'Hide for the rest of the day', da: 'Skjul resten af dagen' }));
     later.addEventListener('click', () => { chrome.runtime.sendMessage({ type: 'setSettings', settings: { briefingHiddenOn: today() } }); hide(true); });
     foot.appendChild(all); foot.appendChild(later);
     box.appendChild(foot);
@@ -189,15 +192,16 @@
     if (!rHost || !document.body.contains(rHost)) {
       rHost = document.createElement('div');
       rHost.id = 'wk-fejlcoach-reminder';
-      rHost.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147482999;';
+      rHost.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);z-index:2147482999;';
+      window.addEventListener('resize', placeReminder);
       rShadow = rHost.attachShadow({ mode: 'open' });
       document.body.appendChild(rHost);
     }
     rShadow.innerHTML = '';
     const style = document.createElement('style');
     style.textContent = `
-      .r { width: 360px; background: #fffbea; border: 1px solid #f1dc8a; border-radius: 12px; padding: 10px 12px 10px 14px;
-        box-shadow: 0 8px 28px rgba(15,20,35,.18); font: 13.5px/1.45 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+      .r { width: min(560px, calc(100vw - 32px)); box-sizing: border-box; background: #fffbea; border: 1px solid #f1dc8a; border-radius: 12px; padding: 10px 12px 10px 14px;
+        box-shadow: 0 8px 28px rgba(15,20,35,.18); font: 14.5px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
         color: #3d3410; animation: in .18s ease-out; }
       @keyframes in { from { transform: translateY(6px); opacity: 0 } }
       .h { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 12px;
@@ -206,7 +210,7 @@
       ul { margin: 0; padding-left: 16px; } li { margin: 3px 0; }`;
     rShadow.appendChild(style);
     const box = R.el('div', 'r');
-    const h = R.el('div', 'h', 'Tænk over før du svarer');
+    const h = R.el('div', 'h', L({ en: 'Think about this before you answer', da: 'Tænk over før du svarer' }));
     const x = R.el('button', null, '✕');
     x.addEventListener('click', hideReminder);
     h.appendChild(x);
@@ -215,6 +219,20 @@
     items.forEach((it) => ul.appendChild(R.el('li', null, it.text)));
     box.appendChild(ul);
     rShadow.appendChild(box);
+    placeReminder();
+  }
+
+  // Middle of the screen, just under WaniKani's answer box and the buttons below it.
+  function placeReminder() {
+    if (!rHost) return;
+    const input = document.querySelector('#user-response');
+    const box = input && (input.closest('.quiz-input__input-container') || input.parentElement);
+    const rect = box && box.getBoundingClientRect();
+    const height = rHost.getBoundingClientRect().height || 120;
+    let top = rect && rect.height ? rect.bottom + 110 : window.innerHeight / 2;
+    if (top + height > window.innerHeight - 12) top = Math.max(12, window.innerHeight - height - 12);
+    rHost.style.top = Math.round(top) + 'px';
+    rHost.style.bottom = '';
   }
 
   async function checkQuestion() {
@@ -230,6 +248,7 @@
     let res;
     try { res = await chrome.runtime.sendMessage({ type: 'preview', characters: chars, questionType, subjectType }); } catch (e) { return; }
     if (lastQ !== key) return; // moved on meanwhile
+    useLang(res);
     if (res && res.items && res.items.length) showReminder(res.items);
   }
   setInterval(checkQuestion, 350);
@@ -246,6 +265,7 @@
     lastKey = key; lastAt = Date.now();
     try {
       const res = await chrome.runtime.sendMessage({ type: 'answer', answer: msg });
+      useLang(res);
       if (res && res.showLive !== false) show(res);
     } catch (err) {
       // Happens after the extension is reloaded while the tab stays open.

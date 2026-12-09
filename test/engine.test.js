@@ -6,6 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const assert = require('assert');
+const WKL = require('../i18n.js');
+WKL.set(process.env.WK_LANG || 'en');
 const E = require('../engine.js');
 
 const src = path.join(os.homedir(), '.keiko/wanikani/subjects.json');

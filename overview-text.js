@@ -1,0 +1,116 @@
+/* Static texts of the overview page, in both languages. Values are trusted HTML. */
+globalThis.WKC_TEXT = {
+  sync: { en: 'Update from WaniKani', da: 'Opdater fra WaniKani' },
+  syncing: { en: 'Fetching…', da: 'Henter…' },
+  setupTitle: { en: 'Connect to WaniKani', da: 'Forbind til WaniKani' },
+  setupIntro: {
+    en: 'With your API token the coach can see <b>which words belong together</b> and use <b>your whole mistake history</b>.',
+    da: 'Med dit API-token kan fejlcoachen se <b>hvilke ord der hører sammen</b> og bruge <b>hele din fejl-historik</b>.',
+  },
+  setupStep1: {
+    en: 'Open <a href="https://www.wanikani.com/settings/personal_access_tokens" target="_blank" rel="noopener">wanikani.com → Settings → API Tokens</a>.',
+    da: 'Åbn <a href="https://www.wanikani.com/settings/personal_access_tokens" target="_blank" rel="noopener">wanikani.com → Settings → API Tokens</a>.',
+  },
+  setupStep2: { en: 'Create a new token. <b>Leave every box unticked</b> — it only needs to read.', da: 'Lav et nyt token. <b>Lad alle flueben være tomme</b> — det skal kun kunne læse.' },
+  setupStep3: { en: 'Paste it here:', da: 'Sæt det ind her:' },
+  saveToken: { en: 'Save and fetch', da: 'Gem og hent' },
+  tokenChecking: { en: 'Checking the token and fetching your data — the first time takes about a minute…', da: 'Tjekker tokenet og henter dine data — første gang tager det omkring et minut…' },
+  tokenPrivacy: { en: 'The token is stored only in this browser and only sent to api.wanikani.com.', da: 'Tokenet gemmes kun i denne browser og sendes kun til api.wanikani.com.' },
+  recentTitle: { en: 'Recent mistakes', da: 'Seneste fejl' },
+  recentHint: { en: 'Click a word to see the right answer, why you got it wrong, and how it conjugates.', da: 'Klik på et ord for at se det rigtige svar, hvorfor du tog fejl, og hvordan det bøjes.' },
+  recentEmpty: { en: 'No mistakes yet. Do some reviews — every time you answer wrong, the coach saves why.', da: 'Ingen fejl endnu. Lav nogle reviews — hver gang du svarer forkert, gemmer fejlcoachen hvorfor.' },
+  showMore: { en: 'Show more', da: 'Vis flere' },
+  showAll: { en: 'Show all', da: 'Vis alle' },
+  repeatTitle: { en: 'Keeps happening', da: 'Det går igen' },
+  repeatNote: { en: 'What you have got wrong the same way at least {n} times. Most important first.', da: 'Det du har fejlet på samme måde mindst {n} gange. Vigtigste først.' },
+  repeatEmpty: { en: 'No repeats yet. When you miss the same thing again, it shows up here.', da: 'Ingen gentagelser endnu. Når du fejler det samme igen, dukker det op her.' },
+  historyTitle: { en: 'From your WaniKani history', da: 'Fra din WaniKani-historik' },
+  historyHint: { en: 'Things WaniKani\'s own statistics show you keep missing — including from before you installed the coach.', da: 'Ting WaniKani\'s egen statistik viser at du bliver ved med at fejle — også fra før du installerede fejlcoachen.' },
+  historyEmpty: { en: 'Nothing here.', da: 'Intet her.' },
+  historyNoToken: { en: 'Connect to WaniKani above to use your history.', da: 'Forbind til WaniKani ovenfor for at bruge din historik.' },
+  all: { en: 'All', da: 'Alle' },
+  cheatTitle: { en: 'Cheat sheet', da: 'Snydeark' },
+  settingsTitle: { en: 'Settings', da: 'Indstillinger' },
+  optLive: { en: 'Show the hint card right away when I answer wrong', da: 'Vis hint-kortet med det samme, når jeg svarer forkert' },
+  optPreview: { en: 'Show a reminder (without the answer) before I answer', da: 'Vis en påmindelse (uden svaret) før jeg svarer' },
+  optBriefing: { en: 'Show the "remember" list on WaniKani\'s front page before I start reviews', da: 'Vis "husk"-listen på WaniKani\'s forside, før jeg starter reviews' },
+  optRepeat: { en: '"Keeps happening" shows things I have missed at least this many times:', da: '"Det går igen" viser ting jeg har fejlet mindst så mange gange:' },
+  changeToken: { en: 'Change API token', da: 'Skift API-token' },
+  clearLog: { en: 'Reset the mistake log', da: 'Nulstil fejl-loggen' },
+  clearConfirm: { en: 'Delete every mistake the coach has logged? WaniKani\'s own statistics are not touched.', da: 'Slette alle fejl, fejlcoachen har logget? WaniKani\'s egen statistik bliver ikke rørt.' },
+  notConnected: { en: 'not connected to WaniKani', da: 'ikke forbundet til WaniKani' },
+  fetched: { en: 'data fetched {t}', da: 'data hentet {t}' },
+  logged: { en: '{n} mistakes logged', da: '{n} fejl logget' },
+  never: { en: 'never', da: 'aldrig' },
+  justNow: { en: 'just now', da: 'lige nu' },
+  minAgo: { en: '{n} min ago', da: '{n} min siden' },
+  hAgo: { en: '{n} h ago', da: '{n} t siden' },
+  dAgo: { en: '{n} days ago', da: '{n} dage siden' },
+  reading: { en: 'reading', da: 'læsning' },
+  meaning: { en: 'meaning', da: 'betydning' },
+  missedHere: { en: 'missed {n}× here', da: 'fejlet {n}× her' },
+  wrongOnWK: { en: '{n} mistakes in total on WaniKani', da: '{n} fejl i alt på WaniKani' },
+  loading: { en: 'Loading…', da: 'Indlæser…' },
+  loadFailed: { en: 'Couldn\'t load the item.', da: 'Kunne ikke hente emnet.' },
+  kanji: { en: 'kanji', da: 'kanji' },
+  word: { en: 'word', da: 'ord' },
+  alsoAccepted: { en: 'Also accepted: ', da: 'Godtages også: ' },
+  openWK: { en: 'Open on WaniKani ↗', da: 'Åbn på WaniKani ↗' },
+  yourAnswers: { en: 'Your answers', da: 'Dine svar' },
+  why: { en: 'Why', da: 'Hvorfor' },
+  howConj: { en: 'How it conjugates', da: 'Hvordan det bøjes' },
+  noRule: { en: 'No special rule found for this item — it just has to stick.', da: 'Ingen særlig regel fundet for dette emne — det er bare et der skal sidde.' },
+  close: { en: 'Close', da: 'Luk' },
+  kinds: {
+    pair: { en: 'Transitive / intransitive', da: 'Transitiv / intransitiv' },
+    look: { en: 'Look-alike kanji', da: 'Kanji der ligner hinanden' },
+    okuri: { en: 'Same kanji, different ending', da: 'Samme kanji, anden endelse' },
+    kanjionly: { en: 'Kanji ≠ word', da: 'Kanji ≠ ord' },
+    same: { en: 'Shares a kanji', da: 'Deler et kanji' },
+    syn: { en: 'Almost the same meaning', da: 'Næsten samme betydning' },
+    read: { en: 'Reading mistake', da: 'Læsefejl' },
+    onkun: { en: 'On/kun', da: 'On/kun' },
+    irregular: { en: 'Special reading', da: 'Særlig læsning' },
+    tip: { en: 'Grammar', da: 'Grammatik' },
+  },
+  cheats: {
+    en: `<div><h3>Transitive (他動詞) / intransitive (自動詞)</h3><ul>
+      <li><b>Does someone do it to something (を)?</b> → transitive. <b>Does it happen by itself (が)?</b> → intransitive.</li>
+      <li><b>～aる</b> is always intransitive: 上がる, 閉まる, 始まる, 変わる.</li>
+      <li><b>～す</b> is (almost) always transitive: 起こす, 落とす, 返す, 冷やす.</li>
+      <li><b>u → eる</b>: eる is transitive: 開く/開ける, 付く/付ける.</li>
+      <li><b>eる → u</b>: eる is intransitive: 割れる/割る, 切れる/切る.</li>
+      <li><b>～じる / ～ぜる</b>: ぜる is transitive: 交じる/交ぜる.</li>
+      <li>WaniKani: "<i>To … Something</i>" = transitive, "<i>To Be …</i>" = intransitive.</li></ul></div>
+      <div><h3>Godan / ichidan</h3><ul>
+      <li><b>Ichidan</b>: drop る → 食べます, 食べない, 食べた. Always ends in -iる/-eる.</li>
+      <li><b>Godan</b>: the last syllable changes: 書か/書き/書け/書こ. て: う/つ/る→って, む/ぶ/ぬ→んで, く→いて, す→して.</li>
+      <li>Some -iる/-eる verbs are godan: 帰る, 入る, 切る, 知る, 走る, 交じる.</li></ul></div>
+      <div><h3>On'yomi / kun'yomi</h3><ul>
+      <li>Kanji + hiragana, or one kanji alone → usually <b>kun'yomi</b>.</li>
+      <li>Two or more kanji (熟語) → usually <b>on'yomi</b>.</li></ul></div>
+      <div><h3>Sound changes</h3><ul>
+      <li><b>Small っ</b>: く/つ/ち/き + k/s/t/p → っ (学校 がっこう, 一回 いっかい).</li>
+      <li><b>Rendaku</b>: the second part gets voiced (手紙 てがみ, 人々 ひとびと).</li>
+      <li><b>Long vowels</b>: on'yomi often end in う/い (こう, しょう, せい).</li></ul></div>`,
+    da: `<div><h3>Transitiv (他動詞) / intransitiv (自動詞)</h3><ul>
+      <li><b>Gør nogen det ved noget (を)?</b> → transitiv. <b>Sker det af sig selv (が)?</b> → intransitiv.</li>
+      <li><b>～aる</b> er altid intransitiv: 上がる, 閉まる, 始まる, 変わる.</li>
+      <li><b>～す</b> er (næsten) altid transitiv: 起こす, 落とす, 返す, 冷やす.</li>
+      <li><b>u → eる</b>: eる er transitiv: 開く/開ける, 付く/付ける.</li>
+      <li><b>eる → u</b>: eる er intransitiv: 割れる/割る, 切れる/切る.</li>
+      <li><b>～じる / ～ぜる</b>: ぜる er transitiv: 交じる/交ぜる.</li>
+      <li>WaniKani: "<i>To … Something</i>" = transitiv, "<i>To Be …</i>" = intransitiv.</li></ul></div>
+      <div><h3>Godan / ichidan</h3><ul>
+      <li><b>Ichidan</b>: fjern る → 食べます, 食べない, 食べた. Ender altid på -iる/-eる.</li>
+      <li><b>Godan</b>: sidste stavelse skifter: 書か/書き/書け/書こ. て: う/つ/る→って, む/ぶ/ぬ→んで, く→いて, す→して.</li>
+      <li>Nogle -iる/-eる er godan: 帰る, 入る, 切る, 知る, 走る, 交じる.</li></ul></div>
+      <div><h3>On'yomi / kun'yomi</h3><ul>
+      <li>Kanji + hiragana eller ét kanji alene → oftest <b>kun'yomi</b>.</li>
+      <li>To eller flere kanji (熟語) → oftest <b>on'yomi</b>.</li></ul></div>
+      <div><h3>Lydændringer</h3><ul>
+      <li><b>Lille っ</b>: く/つ/ち/き + k/s/t/p → っ (学校 がっこう, 一回 いっかい).</li>
+      <li><b>Rendaku</b>: andet led bliver stemt (手紙 てがみ, 人々 ひとびと).</li>
+      <li><b>Lange vokaler</b>: on'yomi ender tit på う/い (こう, しょう, せい).</li></ul></div>`,
+  },
+};
