@@ -257,8 +257,15 @@ const handlers = {
     return { ok: true };
   },
   async clearLog() { await store.set({ log: [] }); return { ok: true }; },
+  // Opens the overview inside wanikani.com. The very first time (no token yet) it
+  // opens the extension's own page instead, since WaniKani may ask you to log in first.
   async openOverview(m) {
-    await chrome.tabs.create({ url: chrome.runtime.getURL('overview.html') + (m && m.id != null ? '#item=' + m.id : '') });
+    const id = m && m.id != null ? m.id : null;
+    const { token } = await store.get('token');
+    const url = token
+      ? 'https://www.wanikani.com/dashboard#fejlcoach' + (id != null ? '-item=' + id : '')
+      : chrome.runtime.getURL('overview.html') + (id != null ? '#item=' + id : '');
+    await chrome.tabs.create({ url });
     return { ok: true };
   },
 };
@@ -277,5 +284,5 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 chrome.action.onClicked.addListener(() => handlers.openOverview());
 
 chrome.runtime.onInstalled.addListener((d) => {
-  if (d.reason === 'install') handlers.openOverview();
+  if (d.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('overview.html') });
 });

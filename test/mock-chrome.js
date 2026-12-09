@@ -27,7 +27,7 @@
       onMessage: { addListener: (fn) => { listener = fn; } },
       onInstalled: { addListener: () => {} },
       sendMessage: (msg) => new Promise((res) => listener(msg, {}, res)),
-      getURL: (p) => base + p,
+      getURL: (p) => base + (p === 'overview.html' ? 'test/overview-harness.html' : p), // the test version of the overview
     },
     action: { onClicked: { addListener: () => {} } },
     tabs: { create: async ({ url }) => window.open(url) },

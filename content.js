@@ -106,7 +106,7 @@
   const onDashboard = () => /^\/(dashboard)?\/?$/.test(location.pathname);
 
   async function maybeBriefing() {
-    if (!onDashboard()) { if (shadow && shadow.querySelector('.brief')) hide(); return; }
+    if (!onDashboard() || PAGE_HASH.test(location.hash)) { if (shadow && shadow.querySelector('.brief')) hide(); return; }
     let res;
     try { res = await chrome.runtime.sendMessage({ type: 'briefing' }); } catch (e) { return; }
     useLang(res);
@@ -155,18 +155,91 @@
       t.appendChild(l1);
       if (it.top) t.appendChild(R.el('div', 'why', it.top.title + (it.top.rule ? ' — ' + it.top.rule.split('. ')[0] + '.' : '')));
       row.appendChild(t);
-      if (it.id != null) row.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'openOverview', id: it.id }));
+      if (it.id != null) row.addEventListener('click', () => openPage(it.id));
       box.appendChild(row);
     }
     const foot = R.el('div', 'foot');
     const all = R.el('a', null, L({ en: 'Open the overview', da: 'Åbn oversigten' }));
-    all.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'openOverview' }));
+    all.addEventListener('click', () => openPage());
     const later = R.el('a', null, L({ en: 'Hide for the rest of the day', da: 'Skjul resten af dagen' }));
     later.addEventListener('click', () => { chrome.runtime.sendMessage({ type: 'setSettings', settings: { briefingHiddenOn: today() } }); hide(true); });
     foot.appendChild(all); foot.appendChild(later);
     box.appendChild(foot);
     shadow.appendChild(box);
   }
+
+  // ── The overview as a page inside wanikani.com: /dashboard#fejlcoach ──
+  // The overview itself is the extension's own page, shown in a frame under
+  // WaniKani's header, so it keeps working the same way as in its own tab.
+  const PAGE_HASH = /^#fejlcoach(?:-item=(\d+))?$/;
+  let pageHost = null, pageFrame = null;
+
+  function openPage(id) {
+    const h = '#fejlcoach' + (id != null ? '-item=' + id : '');
+    if (onDashboard() || PAGE_HASH.test(location.hash)) { if (location.hash !== h) location.hash = h; else syncPage(); }
+    else location.href = '/dashboard' + h;
+  }
+  function closePage() {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    syncPage();
+  }
+  function placePage() {
+    if (!pageHost) return;
+    const hdr = document.querySelector('.site-header, header.global-header, body > header');
+    const b = hdr ? hdr.getBoundingClientRect().bottom : 0;
+    pageHost.style.top = Math.max(0, Math.min(b, 160)) + 'px';
+  }
+  function syncPage() {
+    const m = PAGE_HASH.exec(location.hash);
+    if (!m) {
+      if (pageHost) { pageHost.remove(); pageHost = pageFrame = null; document.documentElement.style.overflow = ''; maybeBriefing(); }
+      return;
+    }
+    if (shadow && shadow.querySelector('.brief')) hide();
+    const src = chrome.runtime.getURL('overview.html') + '?embed=1' + (m[1] ? '#item=' + m[1] : '');
+    if (!pageHost || !pageHost.isConnected) {
+      pageHost = document.createElement('div');
+      pageHost.id = 'wk-fejlcoach-page';
+      pageHost.style.cssText = 'position:fixed;left:0;right:0;bottom:0;top:0;z-index:2147482000;background:#f3f4f8;border-top:1px solid #e3e6ee;';
+      pageFrame = document.createElement('iframe');
+      pageFrame.title = 'WK Fejlcoach';
+      pageFrame.style.cssText = 'border:0;width:100%;height:100%;display:block;';
+      pageFrame.src = src;
+      pageHost.appendChild(pageFrame);
+      document.body.appendChild(pageHost);
+    } else if (pageFrame.src !== src) pageFrame.src = src;
+    window.scrollTo(0, 0);
+    document.documentElement.style.overflow = 'hidden';
+    placePage();
+  }
+  window.addEventListener('message', (e) => {
+    if (!pageFrame || e.source !== pageFrame.contentWindow) return;
+    if (e.data && e.data.source === 'wk-fejlcoach-page' && e.data.type === 'close') closePage();
+  });
+  window.addEventListener('hashchange', syncPage);
+  window.addEventListener('resize', placePage);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pageHost) closePage(); });
+
+  // A "Fejlcoach" entry in WaniKani's own menu (Levels · Radicals · Kanji · Vocabulary).
+  function addMenuLink() {
+    const menu = document.querySelector('.sitemap');
+    if (!menu || menu.querySelector('#wkc-menu')) return;
+    const li = document.createElement('li');
+    li.className = 'sitemap__section';
+    li.id = 'wkc-menu';
+    const a = document.createElement('a');
+    a.className = 'sitemap__section-header';
+    a.href = '/dashboard#fejlcoach';
+    a.textContent = 'Fejlcoach';
+    a.style.textDecoration = 'none';
+    a.addEventListener('click', (e) => { e.preventDefault(); openPage(); });
+    li.appendChild(a);
+    menu.appendChild(li);
+  }
+
+  document.addEventListener('turbo:load', () => { addMenuLink(); syncPage(); });
+  addMenuLink();
+  syncPage();
 
   // WaniKani navigates with Turbo, so the page doesn't reload between dashboard and reviews.
   document.addEventListener('turbo:load', maybeBriefing);

@@ -84,3 +84,7 @@ details[open] summary::before { content: "▾ "; }
 .sheet h3 { margin: 16px 2px 8px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 .wrong { color: var(--red); }
 [hidden] { display: none !important; }
+
+/* shown inside wanikani.com */
+body.embed header { padding: 10px 28px; }
+body.embed .logo { width: 30px; height: 30px; }

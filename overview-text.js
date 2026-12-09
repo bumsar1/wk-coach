@@ -1,5 +1,6 @@
 /* Static texts of the overview page, in both languages. Values are trusted HTML. */
 globalThis.WKC_TEXT = {
+  backToWK: { en: '← Back to WaniKani', da: '← Tilbage til WaniKani' },
   sync: { en: 'Update from WaniKani', da: 'Opdater fra WaniKani' },
   syncing: { en: 'Fetching…', da: 'Henter…' },
   setupTitle: { en: 'Connect to WaniKani', da: 'Forbind til WaniKani' },

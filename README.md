@@ -25,7 +25,9 @@ What it does:
   how to tell them apart) that stays open until you close it.
 - **On WaniKani's front page**, a "Remember before you start" list shows what you
   missed in the last 14 days.
-- **The overview** (click the extension icon) puts your recent mistakes first.
+- **The overview** lives on wanikani.com itself: click **Fejlcoach** in WaniKani's
+  menu (next to Levels / Kanji / Vocabulary), or the extension icon, or go to
+  `wanikani.com/dashboard#fejlcoach`. It puts your recent mistakes first.
   Click one for the right answer, your wrong answers, why, and how the word
   conjugates (godan / ichidan / する / い- and な-adjectives, pair side by side).
   Patterns you keep hitting, and the ones WaniKani's own statistics show, are

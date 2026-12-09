@@ -11,6 +11,14 @@
     for (const [k, v] of Object.entries(vars || {})) s = s.split('{' + k + '}').join(String(v));
     return s;
   };
+  // ?embed=1 → shown in a frame on wanikani.com.
+  const EMBED = new URLSearchParams(location.search).has('embed') && window.parent !== window;
+  const closeEmbed = () => window.parent.postMessage({ source: 'wk-fejlcoach-page', type: 'close' }, '*');
+  if (EMBED) {
+    document.body.classList.add('embed');
+    $('back').hidden = false;
+    $('back').addEventListener('click', closeEmbed);
+  }
   const kindLabel = (k) => WKL.L(TEXT.kinds[k] || { en: k });
   let data = null, filter = 'all', recentLimit = 12, historyAll = false, openId = null;
 
@@ -174,7 +182,7 @@
     hero.appendChild(pos);
     const link = R.el('a', null, T('openWK'));
     link.href = `https://www.wanikani.com/${s.t === 'kanji' ? 'kanji' : 'vocabulary'}/${encodeURIComponent(s.c)}`;
-    link.target = '_blank';
+    link.target = EMBED ? '_top' : '_blank';
     link.style.display = 'inline-block'; link.style.marginTop = '8px';
     hero.appendChild(link);
     body.appendChild(hero);
@@ -208,10 +216,14 @@
   function closeDrawer() {
     $('drawer').hidden = true;
     openId = null;
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', location.pathname + location.search);
   }
   document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeDrawer));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('drawer').hidden) closeDrawer(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('drawer').hidden) closeDrawer();
+    else if (EMBED) closeEmbed();
+  });
 
   function renderSettings() {
     $('showLive').checked = data.settings.showLive;
