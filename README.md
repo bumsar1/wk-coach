@@ -1,4 +1,4 @@
-# WK Fejlcoach
+# WK Coach
 
 A browser extension for WaniKani (Brave / Chrome / Edge). When you answer a
 review wrong, it works out **what you mixed it up with** and tells you the rule.
@@ -25,9 +25,9 @@ What it does:
   how to tell them apart) that stays open until you close it.
 - **On WaniKani's front page**, a "Remember before you start" list shows what you
   missed in the last 14 days.
-- **The overview** lives on wanikani.com itself: click **Fejlcoach** in WaniKani's
+- **The overview** lives on wanikani.com itself: click **Coach** in WaniKani's
   menu (next to Levels / Kanji / Vocabulary), or the extension icon, or go to
-  `wanikani.com/dashboard#fejlcoach`. It puts your recent mistakes first.
+  `wanikani.com/dashboard#coach`. It puts your recent mistakes first.
   Click one for the right answer, your wrong answers, why, and how the word
   conjugates (godan / ichidan / する / い- and な-adjectives, pair side by side).
   Patterns you keep hitting, and the ones WaniKani's own statistics show, are

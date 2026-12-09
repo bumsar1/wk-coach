@@ -35,6 +35,8 @@
     if (h < 48) return T('hAgo', { n: h });
     return T('dAgo', { n: Math.round(h / 24) });
   };
+  // WaniKani's colours: kanji pink, vocabulary purple, radicals blue.
+  const typeClass = (t, c) => 't-' + (t || (c && c.length === 1 && /[\u4e00-\u9fff々]/.test(c) ? 'kanji' : 'vocabulary'));
   const qLabel = (q) => T(q === 'reading' ? 'reading' : 'meaning');
 
   function applyStatic() {
@@ -65,21 +67,25 @@
       box.appendChild(R.el('div', 'empty', T('recentEmpty')));
       box.style.display = 'block';
       $('moreRecent').hidden = true;
+      $('recentCount').textContent = '';
       return;
     }
     box.style.display = '';
+    $('recentCount').textContent = String(data.recent.length);
     for (const it of data.recent.slice(0, recentLimit)) {
-      const t = R.el('button', 'tile');
-      const top = R.el('div', 'top');
+      const t = R.el('button', 'tile ' + typeClass(it.t, it.c));
+      const top = R.el('div', 'char');
       top.appendChild(R.el('span', 'jp', it.c || '?'));
       if (it.n > 1) top.appendChild(R.el('span', 'n', `${it.n}×`));
       t.appendChild(top);
+      const info = R.el('div', 'info');
       const ans = R.el('div', 'ans');
       ans.appendChild(R.el('s', null, it.a || '—'));
       ans.append(' → ' + (it.q === 'reading' ? it.reading : it.meaning));
-      t.appendChild(ans);
-      if (it.top) t.appendChild(R.el('div', 'why', it.top.label + ': ' + it.top.title));
-      t.appendChild(R.el('div', 'when', `${qLabel(it.q)} · ${ago(it.ts)}`));
+      info.appendChild(ans);
+      if (it.top) info.appendChild(R.el('div', 'why', it.top.label + ': ' + it.top.title));
+      info.appendChild(R.el('div', 'when', `${qLabel(it.q)} · ${ago(it.ts)}`));
+      t.appendChild(info);
       if (it.id != null) t.addEventListener('click', () => openItem(it.id));
       box.appendChild(t);
     }
@@ -100,7 +106,7 @@
     if (items.length) {
       const wrap = R.el('div', 'items');
       for (const it of items) {
-        const a = R.el('button', 'item', it.c);
+        const a = R.el('button', 'item ' + typeClass(it.t, it.c), it.c);
         if (it.wrong) a.appendChild(R.el('b', null, '×' + it.wrong));
         a.addEventListener('click', () => openItem(it.id));
         wrap.appendChild(a);
@@ -115,6 +121,7 @@
     box.innerHTML = '';
     const list = data.patterns.filter((p) => p.live >= data.settings.minRepeat);
     $('repeatNote').textContent = T('repeatNote', { n: data.settings.minRepeat });
+    $('repeatCount').textContent = list.length ? String(list.length) : '';
     if (!list.length) {
       box.appendChild(R.el('div', 'empty', T('repeatEmpty')));
       box.style.display = 'block';
@@ -126,7 +133,7 @@
 
   function renderHistory() {
     const all = data.patterns.filter((p) => p.live < data.settings.minRepeat);
-    $('historyCount').textContent = all.length ? `(${all.length})` : '';
+    $('historyCount').textContent = all.length ? String(all.length) : '';
     const counts = {};
     for (const p of all) counts[p.kind] = (counts[p.kind] || 0) + 1;
     const chips = $('filters');
@@ -165,27 +172,28 @@
     if (!d || !d.ok) { body.appendChild(R.el('p', 'muted', (d && d.error) || T('loadFailed'))); return; }
     const s = d.subject;
 
-    const hero = R.el('div', 'hero');
+    const hero = R.el('div', 'hero ' + typeClass(s.t, s.c));
+    hero.appendChild(R.el('div', 'type', (s.t === 'kanji' ? T('kanji') : T('word')) + (s.lv ? ' · level ' + s.lv : '')));
     hero.appendChild(R.el('div', 'jp', s.c));
+    hero.appendChild(R.el('div', 'mn', s.pm));
     if (s.t === 'kanji') {
       const on = s.r.filter((r) => r.k === 'onyomi').map((r) => r.r), kun = s.r.filter((r) => r.k === 'kunyomi').map((r) => r.r);
       hero.appendChild(R.el('div', 'rd', [on.length ? 'on: ' + on.join('、') : '', kun.length ? 'kun: ' + kun.join('、') : ''].filter(Boolean).join('   ')));
     } else if ((s.r || []).length) hero.appendChild(R.el('div', 'rd', s.r.map((r) => r.r).join('、')));
-    hero.appendChild(R.el('div', 'mn', s.pm));
+    body.appendChild(hero);
+
+    const facts = R.el('div', 'facts');
     const alt = (s.m || []).filter((m) => m !== s.pm);
-    if (alt.length) hero.appendChild(R.el('div', 'alt', T('alsoAccepted') + alt.join(', ')));
+    if (alt.length) facts.appendChild(R.el('div', 'alt', T('alsoAccepted') + alt.join(', ')));
     const pos = R.el('div', 'pos');
-    pos.appendChild(R.el('span', 'pill', s.t === 'kanji' ? T('kanji') : T('word')));
-    if (s.lv) pos.appendChild(R.el('span', 'pill', 'level ' + s.lv));
     (s.pos || []).forEach((p) => pos.appendChild(R.el('span', 'pill', p)));
-    if (d.stat) pos.appendChild(R.el('span', 'pill', T('wrongOnWK', { n: (d.stat.mi || 0) + (d.stat.ri || 0) })));
-    hero.appendChild(pos);
+    if (d.stat) pos.appendChild(R.el('span', 'pill bad', T('wrongOnWK', { n: (d.stat.mi || 0) + (d.stat.ri || 0) })));
     const link = R.el('a', null, T('openWK'));
     link.href = `https://www.wanikani.com/${s.t === 'kanji' ? 'kanji' : 'vocabulary'}/${encodeURIComponent(s.c)}`;
     link.target = EMBED ? '_top' : '_blank';
-    link.style.display = 'inline-block'; link.style.marginTop = '8px';
-    hero.appendChild(link);
-    body.appendChild(hero);
+    pos.appendChild(link);
+    facts.appendChild(pos);
+    body.appendChild(facts);
 
     if (d.entries.length) {
       body.appendChild(R.el('h3', null, T('yourAnswers')));

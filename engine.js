@@ -1,4 +1,4 @@
-/* WK Fejlcoach — analysis engine.
+/* WK Coach — analysis engine.
  *
  * Pure functions, no browser APIs: runs in the service worker, the overview
  * page and under node (tests). Works on "slim" subjects:

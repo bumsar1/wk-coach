@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>WK Fejlcoach</title>
+<title>WK Coach</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="overview.css">
 </head>
 <body>
 <header>
-  <div class="brand"><img class="logo" src="icons/128.png" alt=""><div><h1>WK Fejlcoach</h1><div id="status" class="muted">…</div></div></div>
+  <div class="brand"><img class="logo" src="icons/128.png" alt=""><div><h1>WK Coach</h1><div id="status" class="muted">…</div></div></div>
   <div class="row">
     <button id="back" class="btn" hidden data-t="backToWK"></button>
     <select id="lang" aria-label="Language"><option value="en">English</option><option value="da">Dansk</option></select>
@@ -34,21 +34,21 @@
   </section>
 
   <section class="panel">
-    <h2 data-t="recentTitle"></h2>
+    <div class="panel-head"><h2 data-t="recentTitle"></h2><span class="count" id="recentCount"></span></div>
     <p class="muted small" data-t="recentHint"></p>
     <div id="recent" class="tiles"></div>
     <button id="moreRecent" class="link" hidden data-t="showMore"></button>
   </section>
 
   <section class="panel">
-    <h2 data-t="repeatTitle"></h2>
+    <div class="panel-head"><h2 data-t="repeatTitle"></h2><span class="count" id="repeatCount"></span></div>
     <p class="muted small" id="repeatNote"></p>
     <div id="repeat" class="grid"></div>
   </section>
 
   <section class="panel">
     <details id="historyBox">
-      <summary><h2 data-t="historyTitle"></h2> <span id="historyCount" class="muted small"></span></summary>
+      <summary><h2 data-t="historyTitle"></h2> <span id="historyCount" class="count"></span></summary>
       <p class="muted small" data-t="historyHint"></p>
       <div id="filters" class="chips"></div>
       <div id="history" class="grid"></div>

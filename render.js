@@ -6,61 +6,65 @@
   const nth = (n) => L({ en: `${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'} time`, da: `${n}. gang` });
 
   const css = `
-  .wkc-card { font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
-    color: #1f2430; background: #fff; border-radius: 12px; padding: 12px 14px; }
+  .wkc-card { font: 14px/1.5 "Ubuntu", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif;
+    color: #333; background: #fff; border-radius: 8px; padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 0 0 1px #ececec; }
   .wkc-card + .wkc-card { margin-top: 10px; }
   .wkc-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
-  .wkc-label { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
-    padding: 2px 7px; border-radius: 999px; background: #eef0f5; color: #4a5268; }
-  .wkc-k-pair .wkc-label { background: #e7f0ff; color: #1d4fb8; }
-  .wkc-k-look .wkc-label { background: #fdeef3; color: #a3214f; }
-  .wkc-k-okuri .wkc-label, .wkc-k-kanjionly .wkc-label { background: #eaf6ee; color: #1f7a3e; }
-  .wkc-k-read .wkc-label, .wkc-k-onkun .wkc-label, .wkc-k-irregular .wkc-label { background: #fff3e0; color: #9a5a00; }
-  .wkc-k-tip .wkc-label { background: #f1ecfd; color: #5b39b5; }
-  .wkc-k-conj .wkc-label { background: #e6f4f4; color: #0f6b6b; }
-  .wkc-k-conj .wkc-rule { border-color: #0f6b6b; margin-bottom: 6px; }
+  .wkc-label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; line-height: 1;
+    padding: 5px 8px 6px; border-radius: 4px; background: #777; color: #fff; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
+  .wkc-k-pair .wkc-label { background: #aa00ff; }
+  .wkc-k-look .wkc-label { background: #ff00aa; }
+  .wkc-k-okuri .wkc-label, .wkc-k-kanjionly .wkc-label, .wkc-k-same .wkc-label, .wkc-k-syn .wkc-label { background: #00aaff; }
+  .wkc-k-read .wkc-label, .wkc-k-onkun .wkc-label, .wkc-k-irregular .wkc-label { background: #f39c12; }
+  .wkc-k-tip .wkc-label { background: #555; }
+  .wkc-k-conj .wkc-label { background: #00a39b; }
+  .wkc-k-conj .wkc-rule { border-color: #00a39b; margin-bottom: 6px; }
   .wkc-k-conj .wkc-title { font-size: 15px; margin-top: 8px; }
-  .wkc-repeat { font-size: 11px; font-weight: 700; color: #b3261e; background: #fde8e6; padding: 2px 7px; border-radius: 999px; }
-  .wkc-title { font-size: 17px; font-weight: 700; margin: 2px 0 4px; }
-  .wkc-body { margin: 0 0 6px; color: #2e3445; }
+  .wkc-repeat { font-size: 11px; font-weight: 700; line-height: 1; color: #e3002b; background: #ffe5ea; padding: 5px 8px 6px; border-radius: 4px; }
+  .wkc-title { font-size: 17px; font-weight: 700; margin: 8px 0 4px; }
+  .wkc-body { margin: 0 0 6px; color: #444; }
   .wkc-rows { margin: 6px 0 8px; }
   .wkc-row { display: grid; grid-template-columns: minmax(48px, auto) 1fr; gap: 10px; align-items: start;
-    padding: 6px 0; border-top: 1px solid #eef0f5; }
+    padding: 8px 0; border-top: 1px solid #eee; }
   .wkc-row:first-child { border-top: 0; }
-  .wkc-c { font-size: 24px; font-weight: 600; line-height: 1.2; white-space: nowrap; font-family: "Hiragino Mincho ProN", "Hiragino Sans", serif; }
+  .wkc-c { font-size: 24px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: #aa00ff;
+    font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif; }
+  .wkc-c.wkc-t-kanji { color: #ff00aa; }
+  .wkc-c.wkc-t-radical { color: #00aaff; }
   .wkc-info { min-width: 0; overflow-wrap: anywhere; }
-  .wkc-r { color: #1f2430; font-family: "Hiragino Sans", sans-serif; }
-  .wkc-m { color: #3a4152; font-weight: 600; }
-  .wkc-tag { display: block; font-size: 12px; color: #6a7186; }
-  .wkc-ex { display: block; font-size: 12px; color: #6a7186; font-family: "Hiragino Sans", sans-serif; }
+  .wkc-r { color: #333; font-family: "Noto Sans JP", "Hiragino Sans", sans-serif; }
+  .wkc-m { color: #333; font-weight: 700; }
+  .wkc-tag { display: block; font-size: 12px; color: #777; }
+  .wkc-ex { display: block; font-size: 12px; color: #777; font-family: "Noto Sans JP", "Hiragino Sans", sans-serif; }
   .wkc-conj { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
-  .wkc-conj td, .wkc-conj th { padding: 4px 6px; border-top: 1px solid #eef0f5; text-align: left; vertical-align: top; }
-  .wkc-conj th { font-weight: 600; color: #6a7186; font-size: 12px; border-top: 0; }
+  .wkc-conj td, .wkc-conj th { padding: 4px 6px; border-top: 1px solid #eee; text-align: left; vertical-align: top; }
+  .wkc-conj th { font-weight: 600; color: #777; font-size: 12px; border-top: 0; }
   .wkc-conj .jp { font-family: "Hiragino Sans", sans-serif; font-size: 15px; }
-  .wkc-conj .rd { display: block; font-size: 11px; color: #6a7186; }
-  .wkc-rule { background: #f6f7fa; border-left: 3px solid #8a93ab; padding: 7px 9px; border-radius: 6px; color: #2e3445; font-size: 13px; }
-  .wkc-k-pair .wkc-rule { border-color: #1d4fb8; }
-  .wkc-k-look .wkc-rule { border-color: #a3214f; }
-  .wkc-k-okuri .wkc-rule, .wkc-k-kanjionly .wkc-rule { border-color: #1f7a3e; }
-  .wkc-k-read .wkc-rule, .wkc-k-onkun .wkc-rule, .wkc-k-irregular .wkc-rule { border-color: #c27a00; }
-  .wkc-k-tip .wkc-rule { border-color: #5b39b5; }
-  .wkc-note { font-size: 12px; color: #6a7186; margin-top: 6px; }
-  .wkc-guide .wkc-right { margin: 6px 0 10px; padding: 10px 12px; border-radius: 10px; background: #eaf6ee; color: #14532d; }
+  .wkc-conj .rd { display: block; font-size: 11px; color: #777; }
+  .wkc-rule { background: #f7f7f7; border-left: 4px solid #999; padding: 9px 11px; border-radius: 4px; color: #444; font-size: 13px; }
+  .wkc-k-pair .wkc-rule { border-color: #aa00ff; }
+  .wkc-k-look .wkc-rule { border-color: #ff00aa; }
+  .wkc-k-okuri .wkc-rule, .wkc-k-kanjionly .wkc-rule, .wkc-k-same .wkc-rule, .wkc-k-syn .wkc-rule { border-color: #00aaff; }
+  .wkc-k-read .wkc-rule, .wkc-k-onkun .wkc-rule, .wkc-k-irregular .wkc-rule { border-color: #f39c12; }
+  .wkc-k-tip .wkc-rule { border-color: #555; }
+  .wkc-note { font-size: 12px; color: #777; margin-top: 6px; }
+  .wkc-guide .wkc-right { margin: 6px 0 10px; padding: 10px 12px; border-radius: 6px; background: #f1fadf; color: #3d6000; border-left: 4px solid #88cc00; }
   .wkc-guide .wkc-right b { font-size: 18px; }
-  .wkc-guide .wkc-right s { color: #b3261e; }
+  .wkc-guide .wkc-right s { color: #e3002b; }
   .wkc-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
-  .wkc-side { border: 2px solid #e3e6ee; border-radius: 10px; padding: 8px 10px; min-width: 0; }
-  .wkc-side.asked { border-color: #1d4fb8; background: #f4f8ff; }
-  .wkc-side .who { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #6a7186; }
-  .wkc-side.asked .who { color: #1d4fb8; }
-  .wkc-side .big { font: 600 24px/1.25 "Hiragino Mincho ProN", "Hiragino Sans", serif; }
-  .wkc-side .rd { font-family: "Hiragino Sans", sans-serif; }
+  .wkc-side { border: 2px solid #e5e5e5; border-radius: 6px; padding: 8px 10px; min-width: 0; }
+  .wkc-side.asked { border-color: #aa00ff; background: #faf3ff; }
+  .wkc-side .who { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #777; }
+  .wkc-side.asked .who { color: #aa00ff; }
+  .wkc-side .big { font: 700 24px/1.25 "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif; color: #aa00ff; }
+  .wkc-side .rd { font-family: "Noto Sans JP", "Hiragino Sans", sans-serif; }
   .wkc-side .mn { font-weight: 600; overflow-wrap: anywhere; }
   .wkc-side .tt { font-size: 12px; margin-top: 4px; }
-  .wkc-side .ex { font: 13px "Hiragino Sans", sans-serif; color: #3a4152; margin-top: 2px; }
+  .wkc-side .ex { font: 13px "Noto Sans JP", "Hiragino Sans", sans-serif; color: #444; margin-top: 2px; }
   .wkc-steps { margin: 0 0 4px; padding-left: 18px; font-size: 13px; }
   .wkc-steps li { margin: 4px 0; }
-  .wkc-meta { font-size: 12px; color: #6a7186; margin-top: 6px; }
+  .wkc-meta { font-size: 12px; color: #777; margin-top: 8px; padding-top: 8px; border-top: 1px solid #eee; }
   `;
 
   function el(tag, cls, text) {
@@ -88,7 +92,8 @@
       const t = el('div', 'wkc-rows');
       for (const r of hint.rows) {
         const rowEl = el('div', 'wkc-row');
-        rowEl.appendChild(el('div', 'wkc-c', r.c || ''));
+        const single = r.c && r.c.length === 1 && /[\u4e00-\u9fff々]/.test(r.c);
+        rowEl.appendChild(el('div', 'wkc-c' + (single ? ' wkc-t-kanji' : ''), r.c || ''));
         const info = el('div', 'wkc-info');
         if (r.m) info.appendChild(el('div', 'wkc-m', r.m));
         if (r.r) info.appendChild(el('div', 'wkc-r', r.r));

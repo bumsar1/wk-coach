@@ -60,7 +60,7 @@
         subject,
         page: location.pathname,
       });
-    } catch (err) { console.warn('[WK Fejlcoach] could not read answer event', err); }
+    } catch (err) { console.warn('[WK Coach] could not read answer event', err); }
   });
 
   window.addEventListener('willShowNextQuestion', () => post({ kind: 'next' }));

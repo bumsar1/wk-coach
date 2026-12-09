@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "WK Fejlcoach",
-  "version": "1.1.0",
+  "name": "WK Coach",
+  "version": "1.2.0",
   "description": "Spots the WaniKani items you keep failing, finds the pattern (transitive/intransitive, look-alike kanji, reading slips) and tells you the rule.",
   "permissions": ["storage", "unlimitedStorage"],
   "host_permissions": ["https://api.wanikani.com/*"],
   "background": { "service_worker": "background.js" },
-  "action": { "default_title": "WK Fejlcoach — open overview", "default_icon": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" } },
+  "action": { "default_title": "WK Coach — open overview", "default_icon": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" } },
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
   "web_accessible_resources": [
     { "resources": ["overview.html"], "matches": ["https://www.wanikani.com/*"] }

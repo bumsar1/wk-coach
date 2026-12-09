@@ -263,7 +263,7 @@ const handlers = {
     const id = m && m.id != null ? m.id : null;
     const { token } = await store.get('token');
     const url = token
-      ? 'https://www.wanikani.com/dashboard#fejlcoach' + (id != null ? '-item=' + id : '')
+      ? 'https://www.wanikani.com/dashboard#coach' + (id != null ? '-item=' + id : '')
       : chrome.runtime.getURL('overview.html') + (id != null ? '#item=' + id : '');
     await chrome.tabs.create({ url });
     return { ok: true };

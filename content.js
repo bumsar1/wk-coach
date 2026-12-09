@@ -47,7 +47,7 @@
     shadow.appendChild(style);
     const wrap = R.el('div', 'wrap');
     const head = R.el('div', 'head');
-    head.appendChild(R.el('span', null, 'WK Fejlcoach'));
+    head.appendChild(R.el('span', null, 'WK Coach'));
     const x = R.el('button', null, '✕');
     x.title = L({ en: 'Close', da: 'Luk' });
     x.addEventListener('click', () => hide(true));
@@ -127,7 +127,7 @@
       .it { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; gap: 10px; width: 100%;
         padding: 9px 14px; border-top: 1px solid #eef0f5; cursor: pointer; }
       .it:hover { background: #f6f7fa; }
-      .jp { font: 600 24px/1.2 "Hiragino Mincho ProN", "Hiragino Sans", serif; white-space: nowrap; }
+      .jp { font: 700 24px/1.2 "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif; white-space: nowrap; color: #aa00ff; }
       .txt { min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
       .txt s { color: #b3261e; }
       .why { color: #6a7186; font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -168,14 +168,14 @@
     shadow.appendChild(box);
   }
 
-  // ── The overview as a page inside wanikani.com: /dashboard#fejlcoach ──
+  // ── The overview as a page inside wanikani.com: /dashboard#coach ──
   // The overview itself is the extension's own page, shown in a frame under
   // WaniKani's header, so it keeps working the same way as in its own tab.
-  const PAGE_HASH = /^#fejlcoach(?:-item=(\d+))?$/;
+  const PAGE_HASH = /^#(?:coach|fejlcoach)(?:-item=(\d+))?$/; // old #fejlcoach links still work
   let pageHost = null, pageFrame = null;
 
   function openPage(id) {
-    const h = '#fejlcoach' + (id != null ? '-item=' + id : '');
+    const h = '#coach' + (id != null ? '-item=' + id : '');
     if (onDashboard() || PAGE_HASH.test(location.hash)) { if (location.hash !== h) location.hash = h; else syncPage(); }
     else location.href = '/dashboard' + h;
   }
@@ -202,7 +202,7 @@
       pageHost.id = 'wk-fejlcoach-page';
       pageHost.style.cssText = 'position:fixed;left:0;right:0;bottom:0;top:0;z-index:2147482000;background:#f3f4f8;border-top:1px solid #e3e6ee;';
       pageFrame = document.createElement('iframe');
-      pageFrame.title = 'WK Fejlcoach';
+      pageFrame.title = 'WK Coach';
       pageFrame.style.cssText = 'border:0;width:100%;height:100%;display:block;';
       pageFrame.src = src;
       pageHost.appendChild(pageFrame);
@@ -220,7 +220,7 @@
   window.addEventListener('resize', placePage);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pageHost) closePage(); });
 
-  // A "Fejlcoach" entry in WaniKani's own menu (Levels · Radicals · Kanji · Vocabulary).
+  // A "Coach" entry in WaniKani's own menu (Levels · Radicals · Kanji · Vocabulary).
   function addMenuLink() {
     const menu = document.querySelector('.sitemap');
     if (!menu || menu.querySelector('#wkc-menu')) return;
@@ -229,8 +229,8 @@
     li.id = 'wkc-menu';
     const a = document.createElement('a');
     a.className = 'sitemap__section-header';
-    a.href = '/dashboard#fejlcoach';
-    a.textContent = 'Fejlcoach';
+    a.href = '/dashboard#coach';
+    a.textContent = 'Coach';
     a.style.textDecoration = 'none';
     a.addEventListener('click', (e) => { e.preventDefault(); openPage(); });
     li.appendChild(a);
@@ -342,7 +342,7 @@
       if (res && res.showLive !== false) show(res);
     } catch (err) {
       // Happens after the extension is reloaded while the tab stays open.
-      console.warn('[WK Fejlcoach]', err && err.message);
+      console.warn('[WK Coach]', err && err.message);
     }
   });
 })();
