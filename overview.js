@@ -653,7 +653,7 @@
   const fromHash = () => {
     const m = /item=(\d+)/.exec(location.hash);
     if (m) openItem(Number(m[1]));
-    if (location.hash === '#friends') $('friendsPanel').scrollIntoView({ block: 'start' });
+    if (location.hash === '#friends') { $('friendAddBox').open = true; $('friendsPanel').scrollIntoView({ block: 'start' }); }
     if (location.hash === '#breaks') { $('breakBox').open = true; $('breakPanel').scrollIntoView({ block: 'start' }); }
   };
   window.addEventListener('hashchange', fromHash);

@@ -261,7 +261,12 @@
   new MutationObserver(() => {
     if (menuQueued) return;
     menuQueued = true;
-    requestAnimationFrame(() => { menuQueued = false; addMenuLink(); });
+    requestAnimationFrame(() => {
+      menuQueued = false;
+      addMenuLink();
+      // WaniKani can swap the whole page body after load, which takes the Coach frame with it.
+      if (PAGE_HASH.test(location.hash) && (!pageHost || !pageHost.isConnected)) syncPage();
+    });
   }).observe(document.documentElement, { childList: true, subtree: true });
   addMenuLink();
   syncPage();

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WK Coach</title>
+<style>
+  :root { --bg: #f4f4f4; --card: #fff; --ink: #333; --body: #555; --muted: #888; --line: #e5e5e5; --soft: #f2f2f2; --accent: #0093dd;
+    --kanji: #ff00aa; --vocab: #aa00ff; }
+  html.dark { --bg: #18181d; --card: #23232a; --ink: #e8e8ee; --body: #c4c4ce; --muted: #9b9ba8; --line: #34343d; --soft: #2c2c34; --accent: #2aa5ea; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 340px; background: var(--bg); color: var(--ink); font: 13px/1.45 "Ubuntu", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--card); box-shadow: 0 1px 0 var(--line); }
+  header img { width: 30px; height: 30px; border-radius: 5px; }
+  header h1 { font-size: 15px; margin: 0; flex: 1; }
+  .btn { font: inherit; font-weight: 700; font-size: 12px; padding: 7px 11px; border-radius: 6px; border: 0; cursor: pointer;
+    background: var(--accent); color: #fff; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
+  .btn.plain { background: var(--soft); color: var(--ink); box-shadow: inset 0 -2px 0 rgba(0,0,0,.1); }
+  .btn[disabled] { opacity: .6; cursor: progress; }
+  section { margin: 10px; padding: 10px 12px; background: var(--card); border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+  h2 button { all: unset; cursor: pointer; color: var(--accent); font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 700; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .wrong { color: #e3002b; }
+  html.dark .wrong { color: #ff5c7a; }
+
+  /* friends */
+  .fr { display: grid; grid-template-columns: 26px 1fr auto; gap: 4px 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+  .fr:first-of-type { border-top: 0; }
+  .av { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 12px; background: var(--c); }
+  .nm { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nm .lv { font-weight: 400; color: var(--muted); margin-left: 4px; }
+  .bar { grid-column: 2; height: 4px; border-radius: 2px; background: var(--soft); overflow: hidden; margin-top: -2px; }
+  .bar i { display: block; height: 100%; background: var(--c); border-radius: 2px; }
+  .pile { grid-row: 1 / span 2; grid-column: 3; text-align: right; font-size: 12px; color: var(--muted); }
+  .pile b { display: block; font-size: 14px; color: var(--ink); }
+  .me { --c: var(--accent); } .o0 { --c: var(--kanji); } .o1 { --c: var(--vocab); } .o2 { --c: #6aa400; } .o3 { --c: #e08a00; }
+  .add { display: flex; gap: 6px; margin-top: 8px; }
+  .add input { flex: 1; min-width: 0; font: 12px ui-monospace, Menlo, monospace; padding: 7px 8px; border: 2px solid var(--line); border-radius: 6px;
+    background: var(--card); color: var(--ink); outline: none; }
+  .add input:focus { border-color: var(--accent); }
+  #addHelp { margin: 6px 0 0; }
+  #addHelp a, .link { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 700; }
+
+  /* settings */
+  .row2 { display: flex; gap: 8px; margin-bottom: 6px; }
+  select { flex: 1; font: inherit; font-weight: 700; padding: 6px 8px; border-radius: 6px; border: 0; background: var(--soft); color: var(--ink); cursor: pointer; }
+  label.ck { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; cursor: pointer; color: var(--body); }
+  label.ck input { margin: 1px 0 0; width: 15px; height: 15px; accent-color: var(--accent); flex: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <img src="icons/128.png" alt="">
+  <h1>WK Coach</h1>
+  <button id="open" class="btn" data-t="popOpen"></button>
+</header>
+
+<section id="noToken" hidden>
+  <p data-t="popNoToken"></p>
+  <button id="connect" class="btn" data-t="popConnect"></button>
+</section>
+
+<section id="friendsBox" hidden>
+  <h2><span data-t="friendsTitle"></span><button id="addToggle" data-t="popAdd"></button></h2>
+  <div id="friends"></div>
+  <div id="addBox" hidden>
+    <form id="addForm" class="add">
+      <input id="addToken" type="password" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-…">
+      <button class="btn" type="submit" data-t="popAddBtn"></button>
+    </form>
+    <p id="addHelp" class="small muted"></p>
+  </div>
+</section>
+
+<section>
+  <h2 data-t="settingsTitle"></h2>
+  <div class="row2">
+    <select id="theme"><option value="light" data-t="themeLight"></option><option value="dark" data-t="themeDark"></option><option value="system" data-t="themeSystem"></option></select>
+    <select id="lang"><option value="en">English</option><option value="da">Dansk</option></select>
+  </div>
+  <label class="ck"><input type="checkbox" id="showLive"> <span data-t="optLive"></span></label>
+  <label class="ck"><input type="checkbox" id="preview"> <span data-t="optPreview"></span></label>
+  <label class="ck"><input type="checkbox" id="briefing"> <span data-t="optBriefing"></span></label>
+  <label class="ck"><input type="checkbox" id="wkDark"> <span data-t="optWkDark"></span></label>
+  <label class="ck"><input type="checkbox" id="breakEnabled"> <span data-t="optBreak"></span></label>
+</section>
+
+<script src="i18n.js"></script>
+<script src="overview-text.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

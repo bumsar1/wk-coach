@@ -44,6 +44,9 @@ What it does:
   sent to WaniKani as real reviews. With a read-only token it sends you to
   WaniKani instead.
 
+- **Toolbar popup**: click the WK Coach icon for your friends at a glance (level,
+  progress to 60, reviews waiting, add one with their token) and the everyday
+  settings. "Open overview" opens the full overview in its own tab.
 - **Friends**: add a friend with their read-only WaniKani API token (made with
   no permission boxes ticked; tokens that may write are refused) and compare
   level, days on the level, accuracy, reviews waiting, SRS spread, items learned
