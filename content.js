@@ -255,6 +255,14 @@
   }
 
   document.addEventListener('turbo:load', () => { addMenuLink(); syncPage(); });
+  // WaniKani redraws its header without a page load (Turbo navigation, pages restored from
+  // its cache, its own scripts), which drops our link. Put it back whenever that happens.
+  let menuQueued = false;
+  new MutationObserver(() => {
+    if (menuQueued) return;
+    menuQueued = true;
+    requestAnimationFrame(() => { menuQueued = false; addMenuLink(); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
   addMenuLink();
   syncPage();
 
