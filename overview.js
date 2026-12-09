@@ -207,6 +207,7 @@
   function renderSettings() {
     $('showLive').checked = data.settings.showLive;
     $('briefing').checked = data.settings.briefing !== false;
+    $('preview').checked = data.settings.preview !== false;
     $('minRepeat').value = String(data.settings.minRepeat);
   }
 
@@ -239,6 +240,7 @@
     if (res.ok) { $('token').value = ''; await load(); }
   });
   $('showLive').addEventListener('change', (e) => send({ type: 'setSettings', settings: { showLive: e.target.checked } }));
+  $('preview').addEventListener('change', (e) => send({ type: 'setSettings', settings: { preview: e.target.checked } }));
   $('briefing').addEventListener('change', (e) => send({ type: 'setSettings', settings: { briefing: e.target.checked } }));
   $('minRepeat').addEventListener('change', async (e) => {
     await send({ type: 'setSettings', settings: { minRepeat: Number(e.target.value) } });

@@ -121,3 +121,14 @@ assert.strictEqual(j.forms[2].c, '話した');
 j = conj('高い', ['i adjective']);
 assert.strictEqual(j.forms[1].c, '高かった');
 console.log('conjugation ok');
+
+// Reminders before answering never contain the answer.
+const mz = by('交じる', 'vocabulary');
+let rem = E.reminders(mz, 'meaning', [{ q: 'meaning', a: 'to mix something', keys: ['pair:2740|3463'] }], idx);
+console.log('\nreminders 交じる:', rem.map((x) => x.text));
+assert(rem.some((x) => x.kind === 'pair'));
+for (const x of rem) for (const m of mz.m) assert(!x.text.toLowerCase().includes(m.toLowerCase()), 'spoils meaning: ' + x.text);
+rem = E.reminders(mz, 'reading', [{ q: 'reading', a: 'こうじる', keys: ['onkun:kun'] }], idx);
+for (const x of rem) assert(!x.text.includes('まじる'), 'spoils reading');
+console.log('reminders 交じる reading:', rem.map((x) => x.text));
+console.log('reminders ok');

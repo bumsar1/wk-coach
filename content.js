@@ -169,10 +169,76 @@
   document.addEventListener('turbo:load', maybeBriefing);
   maybeBriefing();
 
+
+  // ── Before you answer: a small reminder for the item on screen (never the answer) ──
+  let rHost = null, rShadow = null, lastQ = '';
+  const onQuiz = () => /\/subjects\/(review|lesson|extra_study)|\/recent-mistakes|\/quiz/.test(location.pathname);
+
+  function questionLabel() {
+    for (const el of document.querySelectorAll('.quiz-input__question-category, .quiz-input__question-type, [data-quiz-input-target], [class*="question-type"], [class*="question-category"]')) {
+      const t = (el.closest('[class*="question"]') || el).textContent.replace(/\s+/g, ' ').trim();
+      if (/(radical|kanji|vocabulary)\s*(name|meaning|reading)/i.test(t)) return t;
+    }
+    const input = document.querySelector('#user-response');
+    return input ? (input.getAttribute('lang') === 'ja' ? 'reading' : 'meaning') : '';
+  }
+
+  function hideReminder() { if (rShadow) rShadow.innerHTML = ''; }
+
+  function showReminder(items) {
+    if (!rHost || !document.body.contains(rHost)) {
+      rHost = document.createElement('div');
+      rHost.id = 'wk-fejlcoach-reminder';
+      rHost.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147482999;';
+      rShadow = rHost.attachShadow({ mode: 'open' });
+      document.body.appendChild(rHost);
+    }
+    rShadow.innerHTML = '';
+    const style = document.createElement('style');
+    style.textContent = `
+      .r { width: 360px; background: #fffbea; border: 1px solid #f1dc8a; border-radius: 12px; padding: 10px 12px 10px 14px;
+        box-shadow: 0 8px 28px rgba(15,20,35,.18); font: 13.5px/1.45 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+        color: #3d3410; animation: in .18s ease-out; }
+      @keyframes in { from { transform: translateY(6px); opacity: 0 } }
+      .h { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 12px;
+        text-transform: uppercase; letter-spacing: .04em; color: #8a6d00; margin-bottom: 4px; }
+      .h button { all: unset; cursor: pointer; font-size: 13px; padding: 0 4px; color: #8a6d00; }
+      ul { margin: 0; padding-left: 16px; } li { margin: 3px 0; }`;
+    rShadow.appendChild(style);
+    const box = R.el('div', 'r');
+    const h = R.el('div', 'h', 'Tænk over før du svarer');
+    const x = R.el('button', null, '✕');
+    x.addEventListener('click', hideReminder);
+    h.appendChild(x);
+    box.appendChild(h);
+    const ul = R.el('ul');
+    items.forEach((it) => ul.appendChild(R.el('li', null, it.text)));
+    box.appendChild(ul);
+    rShadow.appendChild(box);
+  }
+
+  async function checkQuestion() {
+    if (!onQuiz()) { lastQ = ''; return hideReminder(); }
+    const chars = headerChars();
+    const label = questionLabel();
+    const key = chars + '|' + label;
+    if (!chars || key === lastQ) return;
+    lastQ = key;
+    hideReminder();
+    const questionType = /reading/i.test(label) ? 'reading' : 'meaning';
+    const subjectType = /kanji/i.test(label) ? 'kanji' : /vocabulary/i.test(label) ? 'vocabulary' : /radical/i.test(label) ? 'radical' : null;
+    let res;
+    try { res = await chrome.runtime.sendMessage({ type: 'preview', characters: chars, questionType, subjectType }); } catch (e) { return; }
+    if (lastQ !== key) return; // moved on meanwhile
+    if (res && res.items && res.items.length) showReminder(res.items);
+  }
+  setInterval(checkQuestion, 350);
+
   window.addEventListener('message', async (e) => {
     if (e.source !== window || !e.data || e.data.source !== TAG) return;
     const msg = e.data;
     if (msg.kind === 'next') { lastKey = ''; return hide(); }
+    if (msg.kind === 'answer') hideReminder();
     if (msg.kind !== 'answer' || msg.action !== 'fail') return;
     // The same failure can arrive from the event and the DOM fallback.
     const key = (msg.subject.characters || '') + '|' + msg.questionType;

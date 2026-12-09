@@ -17,6 +17,9 @@ på en review, finder den ud af **hvad du forvekslede det med** og viser reglen:
 Hver fejl gemmes. Bliver du ved med at ramme det samme, står der "3. gang" på
 kortet, og mønstret kommer op på oversigtssiden (klik på ikonet).
 
+- **Før du svarer** viser en gul påmindelse nederst til venstre hvad du skal
+  tænke over (makker-verbum, hvad du skrev forkert sidst, on/kun, っ …) —
+  aldrig selve svaret.
 - **Forsiden på WaniKani** viser en "Husk før du starter"-liste med det du
   fejlede senest (sidste 14 dage). Kan skjules resten af dagen.
 - **Oversigten** har dine seneste fejl øverst. Klik på et ord for at se det

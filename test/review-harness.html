@@ -11,10 +11,11 @@
  .controls { max-width:640px; margin: 10px auto; display:flex; gap:8px; flex-wrap:wrap; }
  .controls button { padding:6px 10px; }
 </style>
-<script src="mock-chrome.js?v=5"></script>
-<script src="../engine.js?v=5"></script>
-<script src="../background.js?v=5"></script>
-<script src="../relay.js?v=5"></script>
+<script src="mock-chrome.js?v=6"></script>
+<script src="../engine.js?v=6"></script>
+<script src="../background.js?v=6"></script>
+<script src="../relay.js?v=6"></script>
+<script>history.replaceState(null, '', '/subjects/review');</script>
 </head><body>
 <div class="character-header"><div class="character-header__characters" id="chars">交じる</div></div>
 <div class="quiz-input">
@@ -60,6 +61,6 @@ d.onclick = () => answer(['交ぜる', 'vocabulary', 'meaning', 'to be mixed'], 
 const r = document.createElement('button'); r.textContent = 'Nulstil log'; r.onclick = () => { localStorage.removeItem('wkcMock'); location.reload(); }; box.appendChild(r);
 window.__answer = answer; window.__cases = cases;
 </script>
-<script src="../render.js?v=5"></script>
-<script src="../content.js?v=5"></script>
+<script src="../render.js?v=6"></script>
+<script src="../content.js?v=6"></script>
 </body></html>

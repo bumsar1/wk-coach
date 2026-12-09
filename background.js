@@ -5,7 +5,7 @@ const API = 'https://api.wanikani.com/v2';
 const MAX_LOG = 5000;
 const SUBJECTS_MAX_AGE = 7 * 24 * 3600e3;
 const STATS_MAX_AGE = 30 * 60e3;
-const DEFAULT_SETTINGS = { showLive: true, minRepeat: 2, briefing: true };
+const DEFAULT_SETTINGS = { showLive: true, minRepeat: 2, briefing: true, preview: true };
 
 let indexPromise = null;
 let syncing = null;
@@ -188,6 +188,16 @@ async function briefing() {
   return { items, hiddenOn: cfg.briefingHiddenOn || null };
 }
 
+// Before answering: a spoiler-free reminder for the item on screen.
+async function preview(m) {
+  const [idx, cfg, { log = [] }] = await Promise.all([loadIndex(), settings(), store.get('log')]);
+  if (!cfg.preview || !idx.size || !m.characters) return { items: [] };
+  const s = resolveSubject(idx, { characters: m.characters, type: m.subjectType || null });
+  if (!s || s.id == null || !idx.byId.has(s.id)) return { items: [] };
+  const entries = log.filter((e) => e.id === s.id).reverse();
+  return { items: WKCoach.reminders(s, m.questionType, entries, idx) };
+}
+
 // ───────────────────────── overview ─────────────────────────
 
 async function overview() {
@@ -222,6 +232,7 @@ const handlers = {
   overview: () => overview(),
   item: (m) => itemDetail(m.id),
   briefing: () => briefing(),
+  preview: (m) => preview(m),
   async sync(m) {
     try { await sync({ force: !!m.force }); await store.set({ lastError: null }); return { ok: true }; }
     catch (err) { await store.set({ lastError: err.message }); return { ok: false, error: err.message }; }

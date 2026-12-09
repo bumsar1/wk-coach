@@ -717,6 +717,57 @@
     return out.sort((a, b) => b.weight - a.weight);
   }
 
+
+  /* Before you answer: things to keep in mind for this item, without giving the answer away.
+   * entries = your earlier failures on this item ({ q, a, keys }). → [{ kind, text }] */
+  function reminders(s, q, entries, idx) {
+    if (!s) return [];
+    q = q === 'reading' ? 'reading' : 'meaning';
+    const out = [];
+    const push = (kind, text) => { if (!out.some((o) => o.text === text)) out.push({ kind, text }); };
+    entries = entries || [];
+
+    // 1. Transitivity partner — always, it's the classic trap.
+    const partners = transitivityPartners(s, idx);
+    if (partners.length) {
+      const names = partners.map((p) => p.c).join(' / ');
+      push('pair', q === 'meaning'
+        ? `${s.c} har en makker: ${names}. Gør NOGEN det ved NOGET (を), eller sker det af sig selv (が)? Husk "… something" vs. "to be …".`
+        : `${s.c} har en makker: ${names}. Kig nøje på endelsen før du skriver læsningen.`);
+    }
+
+    // 2. What you've done wrong on this item before.
+    const sameQ = entries.filter((e) => e.q === q);
+    if (sameQ.length) {
+      const last = sameQ[0];
+      push('history', `Du har fejlet ${q === 'reading' ? 'læsningen' : 'betydningen'} ${sameQ.length} ${sameQ.length === 1 ? 'gang' : 'gange'}` +
+        (last.a ? ` — sidst skrev du "${last.a}", og det var forkert.` : '.'));
+    }
+
+    // 3. Patterns you've hit on this item, as rules (never the answer).
+    const keys = new Set();
+    entries.forEach((e) => (e.keys || []).forEach((k) => keys.add(k)));
+    for (const k of keys) {
+      const [kind, rest] = [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)];
+      const others = rest.split('|').map((x) => (/^\d+$/.test(x) ? get(idx, Number(x)) : idx.kanjiByChar.get(x))).filter((o) => o && o.id !== s.id);
+      const other = others[0];
+      if (kind === 'look' && other) push('look', `Du har forvekslet ${s.t === 'kanji' ? s.c : rest.split('|').join(' og ')} med et kanji der ligner før — kig efter forskellen.`);
+      else if (kind === 'okuri' && other) push('okuri', `Pas på endelsen — ${other.c} ligner, men er et andet ord.`);
+      else if (kind === 'kanjionly' && q === 'meaning') push('kanjionly', `Ordet betyder ikke bare det samme som kanjiet — tænk på hele ordet.`);
+      else if (kind === 'syn' && other && q === 'meaning') push('syn', `Du har blandet det sammen med ${other.c} før (næsten samme betydning).`);
+      else if (kind === 'same' && other) push('same', `Du har forvekslet det med ${other.c} før — de deler et kanji.`);
+      else if (q === 'reading') {
+        if (kind === 'onkun') push('onkun', 'Du har blandet on\'yomi og kun\'yomi her før. Kanji + hiragana → oftest kun\'yomi; flere kanji sammen → oftest on\'yomi.');
+        if (k === 'read:gem') push('read', 'Pas på lille っ.');
+        if (k === 'read:long') push('read', 'Pas på lange vokaler (う/い efter on\'yomi).');
+        if (k === 'read:dak') push('read', 'Pas på ゛ — rendaku i andet led?');
+        if (k === 'read:small') push('read', 'Pas på lille ゃ/ゅ/ょ.');
+        if (kind === 'irregular') push('irregular', 'Særlig læsning — ikke den normale kanji-læsning.');
+      }
+    }
+    return out.slice(0, 3);
+  }
+
   // ───────────────────────── conjugation ─────────────────────────
 
   const GODAN = {
@@ -832,7 +883,7 @@
   }
 
   const api = {
-    buildIndex, analyze, aggregate, describe, staticKeys, inflect, wordClass, transitivityPartners, primaryReading, primaryMeaning,
+    buildIndex, analyze, aggregate, describe, staticKeys, inflect, reminders, wordClass, transitivityPartners, primaryReading, primaryMeaning,
     // exposed for tests
     _: { toHira, kanaOnly, collapseLong, devoice, transitivity, transitivityPartners, readingStyle, readingSlip, whatDidYouMean, meaningKeys, lookalikeKanjiPair, isVerb },
   };
