@@ -422,6 +422,38 @@ const reviewed = (m) => locked(async () => {
   await store.set({ gate, summaryCache: null });
   return { ok: true };
 });
+const reviewedAndBadge = (m) => { badgeSoon(); return reviewed(m); };
+
+// ── Reviews waiting, as a badge on the toolbar icon ──
+function showBadge(n) {
+  if (!chrome.action || !chrome.action.setBadgeText) return;
+  const text = !n ? '' : n > 999 ? Math.floor(n / 1000) + 'k+' : String(n);
+  chrome.action.setBadgeText({ text });
+  chrome.action.setBadgeBackgroundColor({ color: '#00aaff' });
+  if (chrome.action.setBadgeTextColor) chrome.action.setBadgeTextColor({ color: '#ffffff' });
+}
+let badgeTimer = null;
+async function updateBadge() {
+  const { token } = await store.get('token');
+  if (!token) { showBadge(0); return; }
+  try {
+    const body = await wk('/summary', token);
+    const now = Date.now();
+    const n = (body.data.reviews || []).filter((x) => Date.parse(x.available_at) <= now).reduce((a, x) => a + (x.subject_ids || []).length, 0);
+    await store.set({ summaryCache: { at: now, n } });
+    showBadge(n);
+  } catch (e) { /* offline or WaniKani down: keep the last number */ }
+}
+// While you do reviews the number drops; check again shortly after you stop answering.
+const badgeSoon = () => { clearTimeout(badgeTimer); badgeTimer = setTimeout(() => updateBadge(), 8000); };
+// WaniKani releases reviews on the hour: check just after each hour, and every 15 minutes in between.
+function scheduleBadge() {
+  if (!chrome.alarms) return;
+  const next = new Date(); next.setMinutes(0, 20, 0); next.setHours(next.getHours() + 1);
+  chrome.alarms.create('badge-hour', { when: next.getTime(), periodInMinutes: 60 });
+  chrome.alarms.create('badge', { periodInMinutes: 15 });
+}
+if (chrome.alarms) chrome.alarms.onAlarm.addListener((a) => { if (a.name.startsWith('badge')) updateBadge(); });
 
 async function syncGateScript() {
   if (!chrome.scripting || !chrome.permissions) return;
@@ -601,7 +633,7 @@ async function checkUpdate(force) {
 
 const handlers = {
   gateCheck: (m) => gateCheck(m),
-  reviewed: (m) => reviewed(m),
+  reviewed: (m) => reviewedAndBadge(m),
   quizStart: () => quizStart(),
   quizCheck: (m) => quizCheck(m),
   quizSubmit: (m) => quizSubmit(m),
@@ -635,10 +667,12 @@ const handlers = {
     try { await wk('/user', token); } catch (err) { return { ok: false, error: err.message }; }
     await store.set({ token });
     canSubmit(token).catch(() => {}); // can it send reviews from the break screen?
+    updateBadge();
     return handlers.sync({ force: true });
   },
   async forgetToken() {
     await chrome.storage.local.remove(['token', 'user', 'stats', 'statsAt', 'meStats']);
+    showBadge(0);
     return { ok: true };
   },
   async setSettings(m) {
@@ -664,6 +698,7 @@ const handlers = {
     const reviews = sum(body.data.reviews, now);
     const next = (body.data.reviews || []).find((x) => Date.parse(x.available_at) > now && (x.subject_ids || []).length);
     await store.set({ summaryCache: { at: now, n: reviews } }); // the review break uses the same number
+    showBadge(reviews);
     return { ok: true, reviews, lessons: sum(body.data.lessons, now), next24: sum(body.data.reviews, now + 864e5) - reviews,
       nextAt: next ? Date.parse(next.available_at) : null };
   },
@@ -721,7 +756,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 
 chrome.action.onClicked.addListener(() => handlers.openOverview());
 
-if (chrome.runtime.onStartup) chrome.runtime.onStartup.addListener(() => syncGateScript().catch(() => {}));
+if (chrome.runtime.onStartup) chrome.runtime.onStartup.addListener(() => { syncGateScript().catch(() => {}); scheduleBadge(); updateBadge(); });
 if (chrome.permissions && chrome.permissions.onRemoved) {
   chrome.permissions.onRemoved.addListener(() => syncGateScript().catch(() => {}));
   chrome.permissions.onAdded.addListener(() => syncGateScript().catch(() => {}));
@@ -729,5 +764,7 @@ if (chrome.permissions && chrome.permissions.onRemoved) {
 
 chrome.runtime.onInstalled.addListener((d) => {
   syncGateScript().catch(() => {});
+  scheduleBadge();
+  updateBadge();
   if (d.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('overview.html') });
 });

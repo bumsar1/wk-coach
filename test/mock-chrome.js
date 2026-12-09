@@ -100,7 +100,8 @@
       getContexts: async () => [],
       getURL: (p) => base + (p === 'overview.html' ? 'test/overview-harness.html' : p), // the test version of the overview
     },
-    action: { onClicked: { addListener: () => {} } },
+    action: { onClicked: { addListener: () => {} }, setBadgeText: ({ text }) => { window.__badge = text; }, setBadgeBackgroundColor() {}, setBadgeTextColor() {} },
+    alarms: { create() {}, onAlarm: { addListener() {} } },
     tabs: { create: async ({ url }) => window.open(url), query: async () => [] },
   };
 })();

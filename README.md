@@ -44,6 +44,9 @@ What it does:
   sent to WaniKani as real reviews. With a read-only token it sends you to
   WaniKani instead.
 
+- **Badge**: the number of reviews waiting sits on the toolbar icon. It is
+  checked every 15 minutes, just after each hour (when WaniKani releases
+  reviews), while you review, and when you open the popup.
 - **Toolbar popup**: click the WK Coach icon for your friends at a glance (level,
   progress to 60, reviews waiting, add one with their token) and the everyday
   settings. "Open overview" opens the full overview in its own tab.
