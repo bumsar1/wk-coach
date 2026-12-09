@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>WK Fejlcoach</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="overview.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">間</span><div><h1>WK Fejlcoach</h1><div id="status" class="muted">Indlæser…</div></div></div>
+  <div class="actions"><button id="sync" class="btn">Opdater fra WaniKani</button></div>
+</header>
+
+<main>
+  <section id="setup" class="panel" hidden>
+    <h2>Forbind til WaniKani</h2>
+    <p>Fejlcoachen virker allerede på reviews, men med dit API-token kan den se <b>hvilke ord der hører sammen</b> (transitiv/intransitiv, kanji der ligner hinanden) og bruge <b>hele din fejl-historik</b> fra WaniKani — ikke kun fra i dag.</p>
+    <ol>
+      <li>Åbn <a href="https://www.wanikani.com/settings/personal_access_tokens" target="_blank" rel="noopener">wanikani.com → Settings → API Tokens</a>.</li>
+      <li>Lav et nyt token. <b>Lad alle flueben være tomme</b> — det skal kun kunne læse.</li>
+      <li>Sæt det ind her:</li>
+    </ol>
+    <form id="tokenForm" class="row">
+      <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+      <button class="btn primary" type="submit">Gem og hent</button>
+    </form>
+    <p id="tokenMsg" class="muted"></p>
+    <p class="muted small">Tokenet gemmes kun i denne browser og sendes kun til api.wanikani.com.</p>
+  </section>
+
+  <section class="panel">
+    <div class="sectionhead">
+      <h2>Dine mønstre</h2>
+      <div id="filters" class="chips"></div>
+    </div>
+    <p class="muted small" id="patternsNote"></p>
+    <div id="patterns" class="grid"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Seneste fejl</h2>
+    <div id="recent"></div>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary><h2>Snydeark</h2></summary>
+      <div class="cheats">
+        <div><h3>Transitiv (他動詞) / intransitiv (自動詞)</h3>
+          <ul>
+            <li><b>Gør nogen det ved noget (を)?</b> → transitiv. <b>Sker det af sig selv (が)?</b> → intransitiv.</li>
+            <li><b>～aる</b> er altid intransitiv: 上がる, 閉まる, 始まる, 変わる, 交わる.</li>
+            <li><b>～す</b> er (næsten) altid transitiv: 起こす, 落とす, 返す, 冷やす, 壊す.</li>
+            <li><b>u → eる</b>: eる er transitiv: 開く/開ける, 付く/付ける, 立つ/立てる.</li>
+            <li><b>eる → u</b>: eる er intransitiv: 割れる/割る, 切れる/切る, 焼ける/焼く, 抜ける/抜く.</li>
+            <li><b>～じる / ～ぜる</b>: ぜる er transitiv: 交じる/交ぜる, 混じる/混ぜる.</li>
+            <li>WaniKani: "<i>To … Something</i>" = transitiv, "<i>To Be …</i>" = intransitiv.</li>
+          </ul></div>
+        <div><h3>On'yomi / kun'yomi</h3>
+          <ul>
+            <li>Kanji + hiragana (okurigana) eller ét kanji alene → oftest <b>kun'yomi</b>.</li>
+            <li>To eller flere kanji (熟語) → oftest <b>on'yomi</b>.</li>
+            <li>お～ foran kun'yomi-ord (お茶), ご～ foran on'yomi-ord (ご飯).</li>
+          </ul></div>
+        <div><h3>Lydændringer</h3>
+          <ul>
+            <li><b>Lille っ</b>: く/つ/ち/き + k/s/t/p → っ (学校 がっこう, 出発 しゅっぱつ, 一回 いっかい).</li>
+            <li><b>Rendaku</b>: andet led bliver stemt (手紙 てがみ, 人々 ひとびと, 三本 さんぼん).</li>
+            <li><b>Lange vokaler</b>: on'yomi ender tit på う/い (こう, しょう, せい).</li>
+          </ul></div>
+        <div><h3>Endelser</h3>
+          <ul>
+            <li>～的 "-ic/-al", ～化 "-ization", ～性 "-ness/-ity", ～者 "person der …".</li>
+            <li>～人 じん (nationalitet) / にん (rolle, antal). ～中 ちゅう (i gang) / じゅう (hele).</li>
+            <li>～方 かた "måden at …", ～さ gør adjektiv til navneord (高さ).</li>
+          </ul></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <h2>Indstillinger</h2>
+    <label class="check"><input type="checkbox" id="showLive"> Vis hint-kortet med det samme, når jeg svarer forkert</label>
+    <label class="check">Et mønster vises, når det er sket
+      <select id="minRepeat"><option value="2">2 gange</option><option value="3">3 gange</option><option value="5">5 gange</option></select>
+      (eller når WaniKani's statistik viser at du fejler det)</label>
+    <div class="row gap">
+      <button id="changeToken" class="btn">Skift API-token</button>
+      <button id="clearLog" class="btn">Nulstil fejl-loggen</button>
+    </div>
+  </section>
+</main>
+<script src="render.js"></script>
+<script src="overview.js"></script>
+</body>
+</html>

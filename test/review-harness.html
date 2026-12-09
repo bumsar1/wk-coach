@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8"><title>Fake WaniKani review</title>
+<style>
+ body { margin:0; font: 15px -apple-system, sans-serif; background:#f4f4f4; }
+ .character-header { background:#a100f1; color:#fff; text-align:center; padding:50px 0; }
+ .character-header__characters { font-size: 90px; font-family: "Hiragino Sans", sans-serif; }
+ .quiz-input { max-width: 640px; margin: 20px auto; text-align:center; }
+ .quiz-input__question-type { font-weight:600; margin-bottom:8px; }
+ .quiz-input__input-container input { width:100%; font-size:26px; padding:10px; text-align:center; border:0; }
+ .quiz-input__input-container[correct="false"] input { background:#ff0033; color:#fff; }
+ .controls { max-width:640px; margin: 10px auto; display:flex; gap:8px; flex-wrap:wrap; }
+ .controls button { padding:6px 10px; }
+</style>
+<script src="mock-chrome.js"></script>
+<script src="../engine.js"></script>
+<script src="../background.js"></script>
+<script src="../relay.js"></script>
+</head><body>
+<div class="character-header"><div class="character-header__characters" id="chars">交じる</div></div>
+<div class="quiz-input">
+  <div class="quiz-input__question-type" id="qtype">Vocabulary Meaning</div>
+  <div class="quiz-input__input-container" id="box"><input id="user-response" autocomplete="off"></div>
+</div>
+<div class="controls" id="controls"></div>
+<script>
+// Each button = one wrong answer, delivered the way WaniKani delivers it.
+const cases = [
+  ['交じる', 'vocabulary', 'meaning', 'to mix something'],
+  ['交ぜる', 'vocabulary', 'reading', 'まじる'],
+  ['交じる', 'vocabulary', 'reading', 'こうじる'],
+  ['未', 'kanji', 'meaning', 'end'],
+  ['学校', 'vocabulary', 'reading', 'がくこう'],
+  ['今日', 'vocabulary', 'reading', 'こんにち'],
+];
+const subjects = null;
+async function answer([c, t, q, a], via) {
+  const { subjects } = await chrome.storage.local.get('subjects');
+  const s = subjects.find((x) => x.c === c && x.t === t);
+  document.getElementById('box').removeAttribute('correct');
+  window.dispatchEvent(new CustomEvent('willShowNextQuestion'));
+  document.getElementById('chars').textContent = c;
+  document.getElementById('qtype').textContent = (t === 'kanji' ? 'Kanji ' : 'Vocabulary ') + (q === 'reading' ? 'Reading' : 'Meaning');
+  const inp = document.getElementById('user-response');
+  inp.setAttribute('lang', q === 'reading' ? 'ja' : 'en');
+  inp.value = a;
+  await new Promise((r) => setTimeout(r, 50));
+  document.getElementById('box').setAttribute('correct', 'false');
+  if (via !== 'dom') {
+    window.dispatchEvent(new CustomEvent('didAnswerQuestion', { detail: {
+      questionType: q, results: { action: 'fail' },
+      subjectWithStats: { subject: { id: s.id, characters: c, type: t === 'kanji' ? 'Kanji' : 'Vocabulary',
+        meanings: s.m.map((m, i) => ({ text: m, kind: i ? 'alt' : 'primary' })), readings: s.r.map((r) => ({ reading: r.r })) } },
+    } }));
+  }
+}
+const box = document.getElementById('controls');
+cases.forEach((c) => { const b = document.createElement('button'); b.textContent = c[0] + ' / ' + c[2] + ': ' + c[3]; b.onclick = () => answer(c); box.appendChild(b); });
+const d = document.createElement('button'); d.textContent = 'DOM-fallback: 交ぜる / meaning: to be mixed';
+d.onclick = () => answer(['交ぜる', 'vocabulary', 'meaning', 'to be mixed'], 'dom'); box.appendChild(d);
+const r = document.createElement('button'); r.textContent = 'Nulstil log'; r.onclick = () => { localStorage.removeItem('wkcMock'); location.reload(); }; box.appendChild(r);
+window.__answer = answer; window.__cases = cases;
+</script>
+<script src="../render.js"></script>
+<script src="../content.js"></script>
+</body></html>

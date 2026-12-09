@@ -1,0 +1,99 @@
+/* Isolated world on wanikani.com: takes answers from relay.js, asks the
+ * background worker what went wrong, and shows the pop-up card. */
+(() => {
+  'use strict';
+  const TAG = 'wk-fejlcoach';
+  const R = globalThis.WKCoachRender;
+  let host = null, shadow = null, shownFor = '', lastKey = '', lastAt = 0, watchTimer = null;
+
+  const headerChars = () => (document.querySelector('.character-header__characters')?.textContent || '').trim();
+
+  function ensureHost() {
+    if (host && document.body.contains(host)) return;
+    host = document.createElement('div');
+    host.id = 'wk-fejlcoach';
+    host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483000;';
+    shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+  }
+
+  function hide() {
+    if (shadow) shadow.innerHTML = '';
+    shownFor = '';
+    clearInterval(watchTimer);
+  }
+
+  function show(res) {
+    if (!res || !res.hints || !res.hints.length) return hide();
+    ensureHost();
+    shadow.innerHTML = '';
+    const style = document.createElement('style');
+    style.textContent = R.css + `
+      .wrap { width: 380px; max-height: 70vh; overflow: auto; background: #fff; border-radius: 14px;
+        box-shadow: 0 12px 40px rgba(15,20,35,.28), 0 0 0 1px rgba(15,20,35,.08); animation: in .18s ease-out; }
+      @keyframes in { from { transform: translateY(8px); opacity: 0 } }
+      .head { display:flex; align-items:center; justify-content:space-between; padding: 10px 14px 0;
+        font: 600 12px -apple-system, sans-serif; color:#6a7186; }
+      .head button { all: unset; cursor: pointer; padding: 2px 6px; border-radius: 6px; color:#6a7186; font-size: 14px; }
+      .head button:hover { background:#eef0f5; }
+      .more { all: unset; display:block; cursor:pointer; padding: 0 14px 12px; font: 600 12px -apple-system, sans-serif; color:#1d4fb8; }
+      .foot { padding: 0 14px 12px; font: 12px -apple-system, sans-serif; color:#6a7186; }
+      .foot a { color:#1d4fb8; cursor:pointer; }`;
+    shadow.appendChild(style);
+    const wrap = R.el('div', 'wrap');
+    const head = R.el('div', 'head');
+    head.appendChild(R.el('span', null, 'WK Fejlcoach'));
+    const x = R.el('button', null, '✕');
+    x.title = 'Luk';
+    x.addEventListener('click', hide);
+    head.appendChild(x);
+    wrap.appendChild(head);
+
+    // Strongest first: a pattern you keep hitting, then mix-ups, then general tips.
+    const order = { pair: 0, look: 0, okuri: 1, kanjionly: 1, onkun: 2, read: 2, irregular: 2, same: 3, syn: 3, tip: 4 };
+    const hints = res.hints.slice().sort((a, b) =>
+      ((res.repeats[b.key] || 0) >= 2) - ((res.repeats[a.key] || 0) >= 2) ||
+      (order[R.kindOf(a.key)] ?? 5) - (order[R.kindOf(b.key)] ?? 5));
+    const list = R.el('div');
+    list.style.padding = '4px 0 8px';
+    const addCard = (h) => list.appendChild(R.card(h, { repeat: res.repeats[h.key] }));
+    hints.slice(0, 2).forEach(addCard);
+    wrap.appendChild(list);
+    if (hints.length > 2) {
+      const more = R.el('button', 'more', `+ ${hints.length - 2} mere`);
+      more.addEventListener('click', () => { hints.slice(2).forEach(addCard); more.remove(); });
+      wrap.appendChild(more);
+    }
+    if (!res.haveData) {
+      const f = R.el('div', 'foot', 'Tilføj dit WaniKani API-token for at se par og kanji der ligner hinanden. ');
+      const a = R.el('a', null, 'Åbn oversigten');
+      a.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'openOverview' }));
+      f.appendChild(a);
+      wrap.appendChild(f);
+    }
+    shadow.appendChild(wrap);
+
+    // Close when WaniKani moves on to the next item (backup for the 'next' event).
+    shownFor = headerChars();
+    clearInterval(watchTimer);
+    watchTimer = setInterval(() => { if (headerChars() && headerChars() !== shownFor) hide(); }, 400);
+  }
+
+  window.addEventListener('message', async (e) => {
+    if (e.source !== window || !e.data || e.data.source !== TAG) return;
+    const msg = e.data;
+    if (msg.kind === 'next') { lastKey = ''; return hide(); }
+    if (msg.kind !== 'answer' || msg.action !== 'fail') return;
+    // The same failure can arrive from the event and the DOM fallback.
+    const key = (msg.subject.characters || '') + '|' + msg.questionType;
+    if (key === lastKey && Date.now() - lastAt < 2000) return;
+    lastKey = key; lastAt = Date.now();
+    try {
+      const res = await chrome.runtime.sendMessage({ type: 'answer', answer: msg });
+      if (res && res.showLive !== false) show(res);
+    } catch (err) {
+      // Happens after the extension is reloaded while the tab stays open.
+      console.warn('[WK Fejlcoach]', err && err.message);
+    }
+  });
+})();
