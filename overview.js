@@ -14,11 +14,10 @@
   // ?embed=1 → shown in a frame on wanikani.com.
   const EMBED = new URLSearchParams(location.search).has('embed') && window.parent !== window;
   const closeEmbed = () => window.parent.postMessage({ source: 'wk-fejlcoach-page', type: 'close' }, '*');
-  if (EMBED) {
-    document.body.classList.add('embed');
-    $('back').hidden = false;
-    $('back').addEventListener('click', closeEmbed);
-  }
+  if (EMBED) document.body.classList.add('embed');
+  // Inside wanikani.com it closes the frame; in its own tab it goes to WaniKani's front page.
+  $('back').hidden = false;
+  $('back').addEventListener('click', () => (EMBED ? closeEmbed() : location.assign('https://www.wanikani.com/dashboard')));
   const kindLabel = (k) => WKL.L(TEXT.kinds[k] || { en: k });
   let data = null, filter = 'all', recentLimit = 12, historyAll = false, openId = null;
 
