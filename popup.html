@@ -8,16 +8,17 @@
     --kanji: #ff00aa; --vocab: #aa00ff; }
   html.dark { --bg: #18181d; --card: #23232a; --ink: #e8e8ee; --body: #c4c4ce; --muted: #9b9ba8; --line: #34343d; --soft: #2c2c34; --accent: #2aa5ea; color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin: 0; width: 340px; background: var(--bg); color: var(--ink); font: 13px/1.45 "Ubuntu", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--card); box-shadow: 0 1px 0 var(--line); }
-  header img { width: 30px; height: 30px; border-radius: 5px; }
+  body { margin: 0; width: 380px; background: var(--bg); color: var(--ink); font: 13px/1.45 "Ubuntu", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--card); box-shadow: 0 1px 0 var(--line); }
+  header img { width: 26px; height: 26px; border-radius: 5px; }
   header h1 { font-size: 15px; margin: 0; flex: 1; }
   .btn { font: inherit; font-weight: 700; font-size: 12px; padding: 7px 11px; border-radius: 6px; border: 0; cursor: pointer;
     background: var(--accent); color: #fff; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
   .btn.plain { background: var(--soft); color: var(--ink); box-shadow: inset 0 -2px 0 rgba(0,0,0,.1); }
   .btn[disabled] { opacity: .6; cursor: progress; }
-  section { margin: 10px; padding: 10px 12px; background: var(--card); border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-  h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+  .btn { white-space: nowrap; flex: none; }
+  section { margin: 8px; padding: 8px 12px; background: var(--card); border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; display: flex; justify-content: space-between; align-items: center; }
   h2 button { all: unset; cursor: pointer; color: var(--accent); font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 700; }
   .muted { color: var(--muted); }
   .small { font-size: 12px; }
@@ -25,9 +26,9 @@
   html.dark .wrong { color: #ff5c7a; }
 
   /* friends */
-  .fr { display: grid; grid-template-columns: 26px 1fr auto; gap: 4px 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+  .fr { display: grid; grid-template-columns: 24px 1fr auto; gap: 3px 10px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); }
   .fr:first-of-type { border-top: 0; }
-  .av { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 12px; background: var(--c); }
+  .av { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 12px; background: var(--c); }
   .nm { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nm .lv { font-weight: 400; color: var(--muted); margin-left: 4px; }
   .bar { grid-column: 2; height: 4px; border-radius: 2px; background: var(--soft); overflow: hidden; margin-top: -2px; }
@@ -35,6 +36,8 @@
   .pile { grid-row: 1 / span 2; grid-column: 3; text-align: right; font-size: 12px; color: var(--muted); }
   .pile b { display: block; font-size: 14px; color: var(--ink); }
   .me { --c: var(--accent); } .o0 { --c: var(--kanji); } .o1 { --c: var(--vocab); } .o2 { --c: #6aa400; } .o3 { --c: #e08a00; }
+  /* Lots of friends: the list scrolls by itself, so the popup never needs to. */
+  #friends { max-height: 168px; overflow-y: auto; }
   .add { display: flex; gap: 6px; margin-top: 8px; }
   .add input { flex: 1; min-width: 0; font: 12px ui-monospace, Menlo, monospace; padding: 7px 8px; border: 2px solid var(--line); border-radius: 6px;
     background: var(--card); color: var(--ink); outline: none; }
@@ -43,21 +46,22 @@
   #addHelp a, .link { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 700; }
 
   /* settings */
-  .row2 { display: flex; gap: 8px; margin-bottom: 6px; }
+  .row2 { display: flex; gap: 8px; margin-bottom: 4px; }
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
   select { flex: 1; font: inherit; font-weight: 700; padding: 6px 8px; border-radius: 6px; border: 0; background: var(--soft); color: var(--ink); cursor: pointer; }
-  label.ck { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; cursor: pointer; color: var(--body); }
+  label.ck { display: flex; gap: 7px; align-items: flex-start; padding: 3px 0; cursor: pointer; color: var(--body); }
   label.ck input { margin: 1px 0 0; width: 15px; height: 15px; accent-color: var(--accent); flex: none; }
   /* lessons / reviews, in WaniKani's dashboard colours */
-  .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 10px 0; }
-  .tile { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 8px; color: #fff;
+  .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 8px 0; }
+  .tile { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 8px; color: #fff;
     text-decoration: none; font-weight: 700; font-size: 14px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
-  .tile b { font-size: 22px; line-height: 1; background: rgba(255,255,255,.95); color: #333; padding: 4px 9px; border-radius: 999px; min-width: 34px; text-align: center; }
+  .tile b { font-size: 18px; line-height: 1; background: rgba(255,255,255,.95); color: #333; padding: 4px 9px; border-radius: 999px; min-width: 34px; text-align: center; }
   .tile.lessons { background: #ff00aa; } .tile.lessons:hover { background: #dd0093; }
   .tile.reviews { background: #00aaff; } .tile.reviews:hover { background: #0093dd; }
   .tile.zero { opacity: .55; }
   .counts p { grid-column: 1 / -1; margin: 0 2px; }
   .counts p:empty { display: none; }
-  .upd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 10px 0; padding: 9px 12px;
+  .upd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 8px 0; padding: 7px 10px;
     background: var(--card); border-left: 4px solid #88cc00; border-radius: 6px; font-size: 12px; }
   [hidden] { display: none !important; }
 </style>
@@ -103,11 +107,13 @@
     <select id="theme"><option value="light" data-t="themeLight"></option><option value="dark" data-t="themeDark"></option><option value="system" data-t="themeSystem"></option></select>
     <select id="lang"><option value="en">English</option><option value="da">Dansk</option></select>
   </div>
-  <label class="ck"><input type="checkbox" id="showLive"> <span data-t="optLive"></span></label>
-  <label class="ck"><input type="checkbox" id="preview"> <span data-t="optPreview"></span></label>
-  <label class="ck"><input type="checkbox" id="briefing"> <span data-t="optBriefing"></span></label>
-  <label class="ck"><input type="checkbox" id="wkDark"> <span data-t="optWkDark"></span></label>
-  <label class="ck"><input type="checkbox" id="breakEnabled"> <span data-t="optBreak"></span></label>
+  <div class="toggles">
+    <label class="ck" data-tip="optLive"><input type="checkbox" id="showLive"> <span data-t="popLive"></span></label>
+    <label class="ck" data-tip="optPreview"><input type="checkbox" id="preview"> <span data-t="popPreview"></span></label>
+    <label class="ck" data-tip="optBriefing"><input type="checkbox" id="briefing"> <span data-t="popBriefing"></span></label>
+    <label class="ck" data-tip="optWkDark"><input type="checkbox" id="wkDark"> <span data-t="popWkDark"></span></label>
+    <label class="ck" data-tip="optBreak"><input type="checkbox" id="breakEnabled"> <span data-t="popBreak"></span></label>
+  </div>
 </section>
 
 <script src="i18n.js"></script>

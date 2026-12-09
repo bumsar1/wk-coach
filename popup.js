@@ -18,6 +18,8 @@
   function applyStatic() {
     document.documentElement.lang = WKL.lang;
     document.querySelectorAll('[data-t]').forEach((el) => { el.innerHTML = T(el.dataset.t); });
+    // The short labels carry the full explanation as a tooltip.
+    document.querySelectorAll('[data-tip]').forEach((el) => { el.title = T(el.dataset.tip).replace(/<[^>]+>/g, ''); });
     $('addHelp').innerHTML = T('popAddHelp');
     $('addHelp').querySelector('a')?.addEventListener('click', (e) => { e.preventDefault(); openTab(overviewUrl('#friends')); });
   }
