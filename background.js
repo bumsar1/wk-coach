@@ -253,18 +253,32 @@ async function personStats(token) {
     wk('/review_statistics?hidden=false', token),
   ]);
   const u = user.data;
-  let reviewsNow = 0, next24 = 0;
+  const { subjects = [] } = await store.get('subjects');
+  const levelOf = new Map(subjects.map((x) => [x.id, x.lv]));
+  const levelKanji = subjects.filter((x) => x.t === 'kanji' && x.lv === u.level).length;
+  let reviewsNow = 0, next24 = 0, nextAt = null;
   for (const r of summary.data.reviews || []) {
     const n = (r.subject_ids || []).length;
-    if (Date.parse(r.available_at) <= now) reviewsNow += n; else if (Date.parse(r.available_at) <= now + 864e5) next24 += n;
+    const at = Date.parse(r.available_at);
+    if (at <= now) reviewsNow += n; else if (at <= now + 864e5) next24 += n;
+    if (n && at > now && (nextAt == null || at < nextAt)) nextAt = at;
   }
   const lessons = (summary.data.lessons || []).reduce((n, l) => n + (Date.parse(l.available_at) <= now ? (l.subject_ids || []).length : 0), 0);
 
   const srs = { apprentice: 0, guru: 0, master: 0, enlightened: 0, burned: 0 };
   const learned = { radical: 0, kanji: 0, vocabulary: 0 };
-  let passedWeek = 0, burnedWeek = 0;
+  let passedWeek = 0, burnedWeek = 0, passedLevel = 0, month = 0;
+  const days = {}; // local date → items passed (Guru for the first time) that day, last 8 weeks
+  const dayKey = (t) => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  const monthStart = new Date(new Date(now).getFullYear(), new Date(now).getMonth(), 1).getTime();
   for (const a of assignments) {
     const d = a.data;
+    if (d.passed_at) {
+      const t = Date.parse(d.passed_at);
+      if (t >= now - 56 * 864e5) days[dayKey(t)] = (days[dayKey(t)] || 0) + 1;
+      if (t >= monthStart) month++;
+      if (d.subject_type === 'kanji' && levelOf.get(d.subject_id) === u.level) passedLevel++;
+    }
     if (!d.srs_stage) continue;
     srs[SRS_GROUP(d.srs_stage)]++;
     const type = d.subject_type === 'kana_vocabulary' ? 'vocabulary' : d.subject_type;
@@ -275,6 +289,12 @@ async function personStats(token) {
 
   const lv = levels.filter((x) => !x.data.abandoned_at);
   const current = lv.filter((x) => x.data.level === u.level).pop();
+  // Every level started, for the climb chart. A reset leaves abandoned levels behind; those are skipped.
+  const history = lv.filter((x) => x.data.unlocked_at)
+    .map((x) => ({ level: x.data.level, start: Date.parse(x.data.unlocked_at), passed: x.data.passed_at ? Date.parse(x.data.passed_at) : null }));
+  // Days in a row with something passed, counting today only if it already has one.
+  let streak = 0;
+  for (let i = days[dayKey(now)] ? 0 : 1; days[dayKey(now - i * 864e5)]; i++) streak++;
   const passedDays = lv.filter((x) => x.data.passed_at && x.data.unlocked_at)
     .map((x) => (Date.parse(x.data.passed_at) - Date.parse(x.data.unlocked_at)) / 864e5).slice(-10);
 
@@ -296,6 +316,8 @@ async function personStats(token) {
     typicalDays: median(passedDays),
     accuracy: total ? correct / total : null, answers: total,
     hard: hard.slice(0, 10),
+    // WaniKani's rule for leaving a level: 90% of its kanji to Guru.
+    passedLevel, neededLevel: Math.ceil(levelKanji * 0.9), nextAt, month, days, streak, history,
   };
 }
 

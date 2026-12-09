@@ -297,6 +297,134 @@
   $('breakNow').addEventListener('click', async () => { await send({ type: 'breakNow' }); renderBreak(); });
   setInterval(() => { if (data && !document.hidden) renderBreak(); }, 30e3);
 
+  // ── friends: the race, the climb, who showed up, the shelf (after wanikani-jiten's Together page) ──
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const TIERS = ['Pleasant', 'Painful', 'Death', 'Hell', 'Paradise', 'Reality'];
+  const pname = (p) => (p.stats ? p.stats.name : '?');
+  const colorClass = (p, i) => (p.me ? 'me' : 'o' + (i % 4));
+  const fracOf = (s) => (s.neededLevel ? Math.min(1, s.passedLevel / s.neededLevel) : 0);
+  const untilText = (t) => {
+    if (!t) return '';
+    const left = t - Date.now();
+    if (left <= 0) return T('rSomeNow');
+    if (left < 36e5) return T('rNextMin', { n: Math.max(1, Math.round(left / 6e4)) });
+    if (left < 864e5) return T('rNextH', { n: Math.round(left / 36e5) });
+    return T('rNextD', { n: Math.round(left / 864e5) });
+  };
+
+  function raceCard(people) {
+    const runners = people.filter((p) => p.stats).map((p, i) => Object.assign({ ci: colorClass(p, i) }, p));
+    if (!runners.length) return null;
+    runners.sort((a, b) => (b.stats.level + fracOf(b.stats)) - (a.stats.level + fracOf(a.stats)));
+    const lead = runners[0].stats.level + fracOf(runners[0].stats);
+    const cells = ['<div></div>', '<div class="bands">' + TIERS.map((t) => `<span>${t}</span>`).join('') + '</div>', '<div></div>'];
+    for (const r of runners) {
+      const s = r.stats, f = fracOf(s);
+      const at = Math.min(1, Math.max(0, (s.level - 1 + f) / 60));
+      const pct = (at * 100).toFixed(2) + '%';
+      const m = r.me ? ' mine' : '';
+      const pile = s.reviewsNow ? `<span class="pile" title="${esc(T('fReviews'))}">${fmtN(s.reviewsNow)}</span>` : '';
+      cells.push(`<div class="who${m}"><span class="nm">${esc(s.name)}${r.me ? ' (' + esc(T('you').toLowerCase()) + ')' : ''}</span>${pile}</div>`);
+      const behind = lead - (s.level + f);
+      const gap = runners.length > 1 ? `<span class="gap">${behind < 0.01 ? T('rLeading') : T('rBehind', { n: behind.toFixed(1) })}</span>` : '';
+      const through = s.neededLevel ? T('rThrough', { n: Math.round(f * 100) }) : '';
+      cells.push(`<div class="lv${m}"><b>lv ${s.level}${through ? ' · ' + through : ''}</b>${gap}</div>`);
+      const bits = [];
+      if (s.reviewsNow) bits.push(T('rWaiting', { n: fmtN(s.reviewsNow) }));
+      const nx = untilText(s.nextAt); if (nx) bits.push(nx);
+      if (s.streak >= 2) bits.push(T('rStreak', { n: s.streak }));
+      if (s.typicalDays) bits.push(T('rPace', { n: Math.round(s.typicalDays) }));
+      if (s.neededLevel) bits.push(T('rLevelKanji', { a: s.passedLevel, b: s.neededLevel }));
+      const anchor = Math.min(Math.max(at * 100, 15), 85);
+      const peek = `<div class="peek" style="left:${anchor.toFixed(1)}%"><b>${esc(s.name)}</b>${bits.map((b) => `<span>${b}</span>`).join('')}<div class="pkwhen">${esc(r.me ? '' : ago(r.at))}</div></div>`;
+      cells.push(`<div class="track" tabindex="0"><i class="run ${r.ci}" style="width:${pct}"></i>` +
+        `<span class="pip ${r.ci}" style="left:${pct}"><span class="avatar">${esc((s.name || '?')[0].toUpperCase())}</span></span>${peek}</div>`);
+    }
+    const card = R.el('div', 'race');
+    card.innerHTML = `<h3>${T('rRaceTitle')}</h3><p class="sub">${T('rRaceSub')}</p><div class="racegrid">${cells.join('')}</div>`;
+    return card;
+  }
+
+  function climbCard(people) {
+    const runners = people.map((p, i) => Object.assign({ ci: colorClass(p, i) }, p)).filter((p) => p.stats && (p.stats.history || []).length > 1);
+    if (!runners.length) return null;
+    const W = 720, H = 240, PL = 34, PB = 26, PT = 12, now = Date.now();
+    const starts = runners.flatMap((r) => r.stats.history.map((h) => h.start));
+    const t1 = Math.max(now, ...starts);
+    // The last fourteen months: a level 1 from years ago would squash everything else into a corner.
+    const t0 = Math.max(Math.min(...starts), t1 - 425 * 864e5);
+    const span = Math.max(t1 - t0, 864e5);
+    const all = runners.flatMap((r) => r.stats.history);
+    const top = Math.max(2, ...all.map((h) => h.level));
+    const vis = all.filter((h) => (h.passed || now) >= t0).map((h) => h.level);
+    const floor = Math.max(1, vis.length ? Math.min(...vis) : 1);
+    const x = (t) => PL + (t - t0) / span * (W - PL - 8);
+    const y = (lv) => PT + (1 - (lv - floor) / Math.max(top - floor, 1)) * (H - PT - PB);
+    let svg = '';
+    for (let lv = floor; lv <= top; lv++) {
+      if (top - floor > 12 && lv % 5 && lv !== top) continue;
+      svg += `<line x1="${PL}" y1="${y(lv).toFixed(1)}" x2="${W - 8}" y2="${y(lv).toFixed(1)}" class="gl"/><text x="${PL - 8}" y="${(y(lv) + 4).toFixed(1)}" class="ax" text-anchor="end">${lv}</text>`;
+    }
+    const loc = WKL.lang === 'da' ? 'da-DK' : 'en-US';
+    for (let d = new Date(new Date(t0).getFullYear(), new Date(t0).getMonth() + 1, 1); d.getTime() < t1; d.setMonth(d.getMonth() + 1)) {
+      svg += `<text x="${x(d.getTime()).toFixed(1)}" y="${H - 8}" class="ax" text-anchor="middle">${d.toLocaleDateString(loc, { month: 'short' })}</text>`;
+    }
+    for (const r of runners) {
+      const pts = [];
+      for (const h of r.stats.history) {
+        const end = h.passed || now;
+        if (end < t0) continue;
+        pts.push(`${x(Math.max(h.start, t0)).toFixed(1)},${y(h.level).toFixed(1)}`, `${x(Math.min(end, t1)).toFixed(1)},${y(h.level).toFixed(1)}`);
+      }
+      if (!pts.length) continue;
+      const last = r.stats.history[r.stats.history.length - 1];
+      svg += `<polyline class="lvl ${r.ci}" points="${pts.join(' ')}"/><circle class="dot ${r.ci}" cx="${x(last.passed || now).toFixed(1)}" cy="${y(last.level).toFixed(1)}" r="4"/>`;
+    }
+    const key = runners.map((r) => `<span class="ckey ${r.ci}">${esc(pname(r))}</span>`).join('');
+    const card = R.el('div', 'race');
+    card.innerHTML = `<h3>${T('rClimbTitle')}</h3><p class="sub">${T('rClimbSub')}</p><div class="chartkey">${key}</div>` +
+      `<svg viewBox="0 0 ${W} ${H}" class="climbsvg" role="img">${svg}</svg>`;
+    return card;
+  }
+
+  function showedCard(people) {
+    const runners = people.map((p, i) => Object.assign({ ci: colorClass(p, i) }, p)).filter((p) => p.stats && p.stats.days);
+    if (!runners.length) return null;
+    const key = (t) => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    const days = Array.from({ length: 56 }, (_, i) => key(Date.now() - (55 - i) * 864e5));
+    const weeks = Array.from({ length: 8 }, (_, i) => days.slice(i * 7, i * 7 + 7));
+    // One scale for everybody, so the bars can be compared.
+    const tallest = Math.max(0, ...runners.flatMap((r) => weeks.map((w) => w.reduce((n, d) => n + (r.stats.days[d] || 0), 0))));
+    const rows = runners.map((r) => {
+      const got = r.stats.days;
+      const peak = Math.max(1, ...Object.values(got));
+      const dots = days.map((d) => `<i class="d${got[d] ? Math.min(4, 1 + Math.floor(3 * got[d] / peak)) : 0}" title="${d}: ${got[d] || 0}"></i>`).join('');
+      const active = days.filter((d) => got[d]).length;
+      const bars = weeks.map((w) => {
+        const n = w.reduce((a, d) => a + (got[d] || 0), 0);
+        const pct = n && tallest ? Math.max(9, Math.round(n / tallest * 100)) : 0;
+        return `<i class="${n ? 'on' : 'off'}" style="height:${pct}%" title="${w[0]}: ${n}"></i>`;
+      }).join('');
+      return `<div class="strip ${r.ci}${r.me ? ' mine' : ''}"><span class="nm">${esc(pname(r))}</span><span class="dots">${dots}</span>` +
+        `<span class="cnt">${T('rDays', { n: active })}</span><span class="weeks">${bars}</span></div>`;
+    }).join('');
+    const card = R.el('div', 'race');
+    card.innerHTML = `<h3>${T('rShowedTitle')}</h3><p class="sub">${T('rShowedSub')}</p>${rows}`;
+    return card;
+  }
+
+  function shelfCard(people) {
+    const runners = people.filter((p) => p.stats && p.stats.srs);
+    if (!runners.length) return null;
+    const top = Math.max(1, ...runners.flatMap((r) => SRS.map((g) => r.stats.srs[g] || 0)));
+    const rows = runners.map((r) => `<div class="shelfrow${r.me ? ' mine' : ''}"><div class="nm">${esc(pname(r))}</div><div class="shelf">` +
+      SRS.map((g) => `<div class="sh"><b>${fmtN(r.stats.srs[g] || 0)}</b><i class="srs-${g}" style="height:${Math.max(3, 100 * (r.stats.srs[g] || 0) / top).toFixed(1)}%"></i><span>${g[0].toUpperCase() + g.slice(1)}</span></div>`).join('') +
+      '</div></div>').join('');
+    const card = R.el('div', 'race');
+    card.innerHTML = `<h3>${T('rShelfTitle')}</h3><p class="sub">${T('rShelfSub')}</p>${rows}`;
+    return card;
+  }
+
   // ── friends ──
   let friendsData = null, friendsBusy = false;
   const fmtN = (n) => n == null ? '–' : Number(n).toLocaleString(WKL.lang === 'da' ? 'da-DK' : 'en-US');
@@ -314,7 +442,6 @@
     { k: 'fKanji', v: (s) => s.learned.kanji, best: 1 },
     { k: 'fVocab', v: (s) => s.learned.vocabulary, best: 1 },
     { k: 'fAnswers', v: (s) => s.answers, best: 1 },
-    { srs: true },
     { k: 'fSince', v: (s) => s.since, show: (s) => s.since ? new Date(s.since).toLocaleDateString(WKL.lang === 'da' ? 'da-DK' : 'en-US', { year: 'numeric', month: 'short' }) : '–' },
   ];
   const SRS = ['apprentice', 'guru', 'master', 'enlightened', 'burned'];
@@ -391,7 +518,10 @@
       }));
     }
     wrap.appendChild(table);
+    const race = raceCard(people);
+    if (race) box.appendChild(race);
     box.appendChild(wrap);
+    for (const c of [climbCard(people), showedCard(people), shelfCard(people)]) if (c) box.appendChild(c);
 
     // the items each person finds hardest
     const hardBox = R.el('div', 'fhard');

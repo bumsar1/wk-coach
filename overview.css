@@ -223,3 +223,73 @@ html.dark .srs-burned { background: #5a5a66; }
 .friend-add summary::-webkit-details-marker { display: none; }
 .friend-add ol { padding-left: 20px; }
 .friend-add li { margin: 4px 0; }
+
+/* ── race, climb, who showed up, shelf (after wanikani-jiten's Together page) ── */
+.race { border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px 14px; margin-top: 16px; }
+.race h3 { margin: 0 0 3px; font-size: 15px; }
+.race .sub { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.racegrid { display: grid; grid-template-columns: 150px 1fr max-content; column-gap: 14px; align-items: center; }
+.racegrid > .bands { display: grid; grid-template-columns: repeat(6, 1fr); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; position: relative; }
+.racegrid > .bands span { padding-left: 6px; }
+.racegrid > .bands::after { content: "60"; position: absolute; right: 0; top: 0; letter-spacing: 0; }
+.racegrid > .who { grid-column: 1; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--muted); padding: 7px 0; }
+.racegrid > .who .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.racegrid > .who.mine { color: var(--ink); font-weight: 700; }
+.pile { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--kanji); color: #fff; font-size: 11.5px; font-weight: 700; }
+.racegrid > .lv { grid-column: 3; font-size: 12.5px; color: var(--muted); white-space: nowrap; text-align: right; line-height: 1.45; }
+.racegrid > .lv b { display: block; font-weight: 400; color: var(--ink); }
+.racegrid > .lv .gap { font-size: 11.5px; }
+.racegrid > .lv.mine b { color: var(--accent); font-weight: 700; }
+.racegrid > .track { grid-column: 2; }
+.track { position: relative; height: 38px; border-right: 2px solid var(--line); outline: none; }
+.track::before { content: ""; position: absolute; inset: 4px 0; background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px calc(100% / 6)); }
+.track::after { content: ""; position: absolute; left: 0; right: 0; top: 18px; height: 2px; background: var(--line); border-radius: 2px; }
+.run { position: absolute; left: 0; top: 16px; height: 6px; border-radius: 4px; z-index: 1; animation: runout 1100ms cubic-bezier(.2,.8,.2,1) both;
+  background: linear-gradient(90deg, transparent, var(--c) 45%, var(--c)); }
+@keyframes runout { from { width: 0 !important; } }
+.pip { position: absolute; top: 4px; transform: translateX(-50%); z-index: 2; animation: runpip 1100ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes runpip { from { left: 0 !important; opacity: 0; } }
+.pip .avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--c); color: #fff;
+  font-weight: 700; font-size: 13px; border: 2px solid var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.me { --c: var(--accent); } .o0 { --c: var(--kanji); } .o1 { --c: var(--vocab); } .o2 { --c: #6aa400; } .o3 { --c: #e08a00; }
+.peek { display: none; position: absolute; top: 42px; transform: translateX(-50%); z-index: 5; min-width: 180px; padding: 10px 12px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); font-size: 12.5px; }
+.peek b { display: block; margin-bottom: 4px; }
+.peek span { display: block; color: var(--body); white-space: nowrap; }
+.peek .pkwhen { color: var(--muted); font-size: 11px; margin-top: 4px; }
+.peek .pkwhen:empty { display: none; }
+.track:hover, .track:focus { z-index: 10; }
+.track:hover .peek, .track:focus .peek { display: block; }
+.climbsvg { width: 100%; height: auto; display: block; margin-top: 4px; }
+.climbsvg .gl { stroke: var(--line); stroke-width: 1; }
+.climbsvg .ax { fill: var(--muted); font-size: 10px; font-family: inherit; }
+.climbsvg .lvl { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.climbsvg .dot { fill: var(--c); }
+.chartkey { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 6px; font-size: 12.5px; }
+.chartkey .ckey { display: flex; align-items: center; gap: 6px; color: var(--body); }
+.chartkey .ckey::before { content: ""; width: 14px; height: 3px; border-radius: 2px; background: var(--c); }
+.strip { display: grid; grid-template-columns: 104px 1fr max-content; align-items: center; gap: 5px 12px; padding: 10px 0; }
+.strip .nm { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip.mine .nm { color: var(--ink); font-weight: 700; }
+.strip .dots { display: grid; grid-template-columns: repeat(56, 1fr); gap: 2px; }
+.strip .dots i { aspect-ratio: 1; border-radius: 2px; background: var(--soft); border: 1px solid var(--line); }
+.strip .dots i.d1, .strip .dots i.d2, .strip .dots i.d3, .strip .dots i.d4 { border-color: transparent; background: var(--c); }
+.strip .dots i.d1 { opacity: .3; } .strip .dots i.d2 { opacity: .55; } .strip .dots i.d3 { opacity: .78; }
+.strip .cnt { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.strip .weeks { grid-column: 2; display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; align-items: end; height: 26px; }
+.strip .weeks i { min-height: 2px; border-radius: 2px 2px 0 0; background: var(--c); opacity: .7; }
+.strip .weeks i.off { background: var(--line); }
+.shelfrow { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: end; padding: 8px 0; }
+.shelfrow .nm { font-size: 13px; color: var(--muted); padding-bottom: 20px; }
+.shelfrow.mine .nm { color: var(--ink); font-weight: 700; }
+.shelf { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; height: 120px; }
+.sh { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; min-width: 0; }
+.sh b { font-size: 12px; }
+.sh i { width: 100%; border-radius: 4px 4px 0 0; }
+.sh span { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+@media (max-width: 700px) {
+  .racegrid { grid-template-columns: 1fr max-content; }
+  .racegrid > .who { grid-column: 1; } .racegrid > .lv { grid-column: 2; } .racegrid > .track { grid-column: 1 / -1; margin-bottom: 8px; }
+  .racegrid > .bands { grid-column: 1 / -1; } .racegrid > div:empty { display: none; }
+  .strip, .shelfrow { grid-template-columns: 1fr; } .strip .weeks { grid-column: 1; } .shelfrow .nm { padding-bottom: 0; }
+}

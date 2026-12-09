@@ -26,7 +26,7 @@
   const json = (body, status) => Promise.resolve(new Response(JSON.stringify(body), { status: status || 200 }));
   window.__submitted = [];
   // Friends: tokens starting with "f" are friends; "f…" read-only, "e…" may write.
-  const people = { f: { name: 'Hana', level: 23, seed: 3 }, e: { name: 'Writer', level: 5, seed: 7 } };
+  const people = { f: { name: 'Hana', level: 23, seed: 3 }, a: { name: 'Kenta', level: 8, seed: 5 }, e: { name: 'Writer', level: 5, seed: 7 } };
   const rnd = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const iso = (t) => new Date(t).toISOString();
   function personApi(url, who, mine) {
@@ -43,7 +43,7 @@
       return { data: { subject_id: x.id, meaning_correct: mc, meaning_incorrect: mi, reading_correct: rc, reading_incorrect: ri, percentage_correct: Math.round(100 * (mc + rc) / Math.max(1, mc + rc + mi + ri)) } };
     }) });
     if (url.includes('/assignments')) return json({ object: 'collection', pages: { next_url: null }, data: data.subjects.filter((x) => x.lv <= who.level).map((x, i) => {
-      const st = x.lv < who.level - 6 ? 9 : x.lv < who.level - 3 ? 7 + Math.floor(r() * 2) : x.lv < who.level ? 5 + Math.floor(r() * 2) : 1 + Math.floor(r() * 4);
+      const st = x.lv < who.level - 6 ? 9 : x.lv < who.level - 3 ? 7 + Math.floor(r() * 2) : x.lv < who.level ? 5 + Math.floor(r() * 2) : 1 + Math.floor(r() * 6);
       return { id: i, data: { subject_id: x.id, subject_type: x.t, srs_stage: st, passed_at: st >= 5 ? iso(now - r() * 30 * 864e5) : null, burned_at: st === 9 ? iso(now - r() * 90 * 864e5) : null } };
     }) });
     return null;
@@ -54,7 +54,7 @@
     const auth = ((opts && opts.headers && opts.headers.Authorization) || '').replace('Bearer ', '');
     const who = people[auth[0]];
     if (who) {
-      if (url.includes('/reviews') && opts.method === 'POST') return json({ error: 'forbidden' }, auth[0] === 'f' ? 403 : 422);
+      if (url.includes('/reviews') && opts.method === 'POST') return json({ error: 'forbidden' }, auth[0] === 'e' ? 422 : 403);
       const res = personApi(url, who, false);
       if (res) return res;
     }

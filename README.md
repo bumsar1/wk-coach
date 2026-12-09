@@ -49,6 +49,12 @@ What it does:
   level, days on the level, accuracy, reviews waiting, SRS spread, items learned
   and the items each of you finds hardest. Everything is fetched straight from
   api.wanikani.com and kept in your browser; no server.
+  On top sits **the race**: one track from level 1 to 60 with everyone placed at
+  their level plus how far into it they are (point at someone for their next
+  review, run of days and pace). Below the table: **the climb so far** (level
+  against time), **who showed up** (eight weeks of days with something reaching
+  Guru) and **the shelf** (everything across the five SRS stages). Borrowed from
+  the Together page of wanikani-jiten.
 - **Dark mode**: light, dark, or like your computer, chosen at the top of the
   overview. It covers WK Coach and, unless you untick it, wanikani.com itself:
   WaniKani's own colour variables are switched to dark versions, while the
