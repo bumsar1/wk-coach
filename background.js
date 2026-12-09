@@ -653,6 +653,20 @@ const handlers = {
     }
     return { ok: true };
   },
+  // Lessons and reviews waiting right now, for the popup.
+  async myCounts() {
+    const { token } = await store.get('token');
+    if (!token) return { ok: false };
+    const body = await wk('/summary', token);
+    const now = Date.now();
+    const sum = (list, until) => (list || []).filter((x) => Date.parse(x.available_at) <= until)
+      .reduce((n, x) => n + (x.subject_ids || []).length, 0);
+    const reviews = sum(body.data.reviews, now);
+    const next = (body.data.reviews || []).find((x) => Date.parse(x.available_at) > now && (x.subject_ids || []).length);
+    await store.set({ summaryCache: { at: now, n: reviews } }); // the review break uses the same number
+    return { ok: true, reviews, lessons: sum(body.data.lessons, now), next24: sum(body.data.reviews, now + 864e5) - reviews,
+      nextAt: next ? Date.parse(next.available_at) : null };
+  },
   async friends(m) {
     if (m && m.refresh) await refreshFriends(!!m.force);
     return friendsView();

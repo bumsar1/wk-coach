@@ -47,6 +47,16 @@
   select { flex: 1; font: inherit; font-weight: 700; padding: 6px 8px; border-radius: 6px; border: 0; background: var(--soft); color: var(--ink); cursor: pointer; }
   label.ck { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; cursor: pointer; color: var(--body); }
   label.ck input { margin: 1px 0 0; width: 15px; height: 15px; accent-color: var(--accent); flex: none; }
+  /* lessons / reviews, in WaniKani's dashboard colours */
+  .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 10px 0; }
+  .tile { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 8px; color: #fff;
+    text-decoration: none; font-weight: 700; font-size: 14px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+  .tile b { font-size: 22px; line-height: 1; background: rgba(255,255,255,.95); color: #333; padding: 4px 9px; border-radius: 999px; min-width: 34px; text-align: center; }
+  .tile.lessons { background: #ff00aa; } .tile.lessons:hover { background: #dd0093; }
+  .tile.reviews { background: #00aaff; } .tile.reviews:hover { background: #0093dd; }
+  .tile.zero { opacity: .55; }
+  .counts p { grid-column: 1 / -1; margin: 0 2px; }
+  .counts p:empty { display: none; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -56,6 +66,12 @@
   <h1>WK Coach</h1>
   <button id="open" class="btn" data-t="popOpen"></button>
 </header>
+
+<div id="counts" class="counts" hidden>
+  <a id="lessonsTile" class="tile lessons" href="https://www.wanikani.com/subjects/lesson"><span data-t="popLessons"></span><b id="lessonsN">–</b></a>
+  <a id="reviewsTile" class="tile reviews" href="https://www.wanikani.com/subjects/review"><span data-t="popReviewsTitle"></span><b id="reviewsN">–</b></a>
+  <p id="countsNext" class="small muted"></p>
+</div>
 
 <section id="noToken" hidden>
   <p data-t="popNoToken"></p>

@@ -66,6 +66,32 @@
   }
   const save = (s) => { Object.assign(cfg, s); return send({ type: 'setSettings', settings: s }); };
 
+  async function loadCounts() {
+    const c = await send({ type: 'myCounts' }).catch(() => null);
+    if (!c || !c.ok) return;
+    $('lessonsN').textContent = Number(c.lessons).toLocaleString();
+    $('reviewsN').textContent = Number(c.reviews).toLocaleString();
+    $('lessonsTile').classList.toggle('zero', !c.lessons);
+    $('reviewsTile').classList.toggle('zero', !c.reviews);
+    const bits = [];
+    if (!c.reviews && c.nextAt) {
+      const m = Math.max(1, Math.round((c.nextAt - Date.now()) / 6e4));
+      bits.push(T('popNextIn', { t: m < 60 ? m + ' min' : Math.round(m / 60) + (WKL.lang === 'da' ? ' t' : ' h') }));
+    }
+    if (c.next24) bits.push(T('popNext24', { n: c.next24 }));
+    $('countsNext').textContent = bits.join(' · ');
+  }
+  // Open WaniKani in the current tab if it is already WaniKani, otherwise in a new one.
+  for (const id of ['lessonsTile', 'reviewsTile']) {
+    $(id).addEventListener('click', async (e) => {
+      e.preventDefault();
+      const url = e.currentTarget.href;
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []);
+      if (tab && /^https:\/\/www\.wanikani\.com\//.test(tab.url || '')) { chrome.tabs.update(tab.id, { url }); window.close(); }
+      else openTab(url);
+    });
+  }
+
   async function load() {
     const data = await send({ type: 'overview' });
     cfg = data.settings || {};
@@ -76,7 +102,8 @@
     const has = data.status && data.status.hasToken;
     $('noToken').hidden = !!has;
     $('friendsBox').hidden = !has;
-    if (has) loadFriends();
+    $('counts').hidden = !has;
+    if (has) { loadCounts(); loadFriends(); }
   }
 
   $('open').addEventListener('click', () => openTab(overviewUrl()));
@@ -100,7 +127,7 @@
   });
 
   $('theme').addEventListener('change', async (e) => { await save({ theme: e.target.value }); applyTheme(); });
-  $('lang').addEventListener('change', async (e) => { await save({ lang: e.target.value }); WKL.set(e.target.value); applyStatic(); renderSettings(); renderFriends(); });
+  $('lang').addEventListener('change', async (e) => { await save({ lang: e.target.value }); WKL.set(e.target.value); applyStatic(); renderSettings(); renderFriends(); loadCounts(); });
   for (const id of ['showLive', 'preview', 'briefing', 'wkDark']) $(id).addEventListener('change', (e) => save({ [id]: e.target.checked }));
   $('breakEnabled').addEventListener('change', async (e) => {
     const on = e.target.checked;
