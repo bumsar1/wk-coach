@@ -98,6 +98,13 @@
         ? (window.__played.push(msg.url), Promise.resolve())
         : new Promise((res) => listener(msg, {}, res)),
       getContexts: async () => [],
+      // The Mac helper: off unless localStorage.wkcHelper is set.
+      sendNativeMessage: async (host, msg) => {
+        if (!localStorage.wkcHelper) throw new Error('Specified native messaging host not found.');
+        (window.__native = window.__native || []).push(msg.cmd);
+        return { ok: true, helper: 1, how: 'zip' };
+      },
+      id: 'testextensionid',
       getURL: (p) => base + (p === 'overview.html' ? 'test/overview-harness.html' : p), // the test version of the overview
     },
     action: { onClicked: { addListener: () => {} }, setBadgeText: ({ text }) => { window.__badge = text; }, setBadgeBackgroundColor() {}, setBadgeTextColor() {} },

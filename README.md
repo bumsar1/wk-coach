@@ -83,7 +83,15 @@ checked against your list.
 
 ## Update
 
-Double-click **`update.bat`** (Windows) or **`update.command`** (Mac) in the
+**Mac, one button:** double-click **`Install updater (Mac).command`** in the
+WK Coach folder once (if macOS refuses to open it: right-click → Open → Open),
+then press ↻ on WK Coach in `brave://extensions`. From then on, **Update now**
+in the popup or on the overview fetches the new version and reloads WK Coach.
+It installs a small helper in `~/Library/Application Support/WK Coach/` that
+Brave/Chrome may start for WK Coach only (native messaging); it does nothing
+but update the folder WK Coach was installed from.
+
+**Otherwise:** double-click **`update.bat`** (Windows) or **`update.command`** (Mac) in the
 WK Coach folder. It fetches the newest version from GitHub into the same
 folder (with `git pull` if the folder is a git clone, otherwise as a zip).
 Then click **Load the new version** on the overview, or ↻ in
@@ -101,7 +109,8 @@ notice when a new version is out.
 - `i18n.js`, `overview-text.js` — English / Danish texts (and the light/dark check).
 - `wkdark.js` — dark mode for wanikani.com.
 - `gate.js`, `offscreen.*` — the review break and its audio.
-- `overview.*` — the overview page.
+- `overview.*` — the overview page. `popup.*` — the toolbar popup.
+- `tools/updater-host.sh` — the Mac update helper (installed by `Install updater (Mac).command`).
 
 ## Tests
 

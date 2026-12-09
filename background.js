@@ -618,11 +618,12 @@ async function playAudio(m) {
 }
 
 // ── Updates: compare with the newest version on GitHub ──
+const UPDATER = 'dk.wkcoach.updater';
 const REPO_MANIFEST = 'https://raw.githubusercontent.com/bumsar1/wk-coach/master/manifest.json';
 async function checkUpdate(force) {
   const { updateInfo: u } = await store.get('updateInfo');
-  if (!force && u && Date.now() - u.at < 6 * 3600e3) return u;
   const current = chrome.runtime.getManifest().version;
+  if (!force && u && u.current === current && Date.now() - u.at < 6 * 3600e3) return u;
   let latest = current;
   try { latest = (await (await fetch(REPO_MANIFEST + '?t=' + Date.now(), { cache: 'no-store' })).json()).version || current; } catch (e) { /* offline */ }
   const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
@@ -651,6 +652,21 @@ const handlers = {
     return { gate: gate || {}, permission: has, canSubmit: w && token && w.key === token.slice(-6) ? w.ok : null };
   },
   checkUpdate: (m) => checkUpdate(!!(m && m.force)),
+  // The Mac helper ("Install updater (Mac).command") can fetch the new version into the folder.
+  async updaterState() {
+    if (!chrome.runtime.sendNativeMessage) return { installed: false };
+    try { const r = await chrome.runtime.sendNativeMessage(UPDATER, { cmd: 'ping' }); return { installed: !!(r && r.ok), id: chrome.runtime.id }; }
+    catch (e) { return { installed: false, error: String(e && e.message || e), id: chrome.runtime.id }; }
+  },
+  async selfUpdate() {
+    let r;
+    try { r = await chrome.runtime.sendNativeMessage(UPDATER, { cmd: 'update' }); }
+    catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+    if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'Update failed' };
+    await store.set({ updateInfo: null });
+    setTimeout(() => chrome.runtime.reload(), 300);
+    return { ok: true };
+  },
   reloadExtension() { setTimeout(() => chrome.runtime.reload(), 100); return { ok: true }; },
   answer: (m) => onAnswer(m.answer),
   overview: () => overview(),

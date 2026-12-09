@@ -582,7 +582,20 @@
     if (!u || !u.available) { $('update').hidden = true; return; }
     $('updateVer').textContent = `${u.current} → ${u.latest}`;
     $('update').hidden = false;
+    const h = await send({ type: 'updaterState' });
+    const mac = /Mac/i.test(navigator.platform || '');
+    $('selfUpdate').hidden = !h.installed;
+    $('reloadExt').hidden = !!h.installed;
+    $('updateHow').innerHTML = h.installed ? T('updateHelperOk') : mac ? T('updateHowMac') : T('updateHow');
   }
+  $('selfUpdate').addEventListener('click', async () => {
+    const b = $('selfUpdate');
+    b.disabled = true; b.textContent = T('updating');
+    if (EMBED) window.parent.postMessage({ source: 'wk-fejlcoach-page', type: 'reloadSoon' }, '*');
+    const r = await send({ type: 'selfUpdate' });
+    if (!r.ok) { b.disabled = false; b.textContent = T('updateNow'); $('updateHow').innerHTML = ''; $('updateHow').appendChild(R.el('span', 'wrong', r.error)); return; }
+    setTimeout(() => location.reload(), 1500);
+  });
   $('reloadExt').addEventListener('click', async () => {
     if (EMBED) window.parent.postMessage({ source: 'wk-fejlcoach-page', type: 'reloadSoon' }, '*');
     await send({ type: 'reloadExtension' });

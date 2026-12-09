@@ -92,6 +92,23 @@
     });
   }
 
+  async function loadUpdate() {
+    const u = await send({ type: 'checkUpdate' }).catch(() => null);
+    if (!u || !u.available) return;
+    $('updVer').textContent = `${u.current} → ${u.latest}`;
+    $('upd').hidden = false;
+    const h = await send({ type: 'updaterState' });
+    // Without the helper the button opens the overview, which explains the one-time setup.
+    $('updBtn').addEventListener('click', async () => {
+      if (!h.installed) { openTab(overviewUrl()); return; }
+      const b = $('updBtn');
+      b.disabled = true; b.textContent = T('updating');
+      const r = await send({ type: 'selfUpdate' });
+      if (!r.ok) { b.disabled = false; b.textContent = T('updateNow'); $('updVer').textContent = r.error; $('updVer').className = 'wrong'; return; }
+      setTimeout(() => window.close(), 400);
+    });
+  }
+
   async function load() {
     const data = await send({ type: 'overview' });
     cfg = data.settings || {};
@@ -104,6 +121,7 @@
     $('friendsBox').hidden = !has;
     $('counts').hidden = !has;
     if (has) { loadCounts(); loadFriends(); }
+    loadUpdate();
   }
 
   $('open').addEventListener('click', () => openTab(overviewUrl()));
