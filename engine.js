@@ -691,8 +691,122 @@
     return out.sort((a, b) => b.weight - a.weight);
   }
 
+  // ───────────────────────── conjugation ─────────────────────────
+
+  const GODAN = {
+    う: ['わ', 'い', 'え', 'お', 'って'], く: ['か', 'き', 'け', 'こ', 'いて'], ぐ: ['が', 'ぎ', 'げ', 'ご', 'いで'],
+    す: ['さ', 'し', 'せ', 'そ', 'して'], つ: ['た', 'ち', 'て', 'と', 'って'], ぬ: ['な', 'に', 'ね', 'の', 'んで'],
+    ぶ: ['ば', 'び', 'べ', 'ぼ', 'んで'], む: ['ま', 'み', 'め', 'も', 'んで'], る: ['ら', 'り', 'れ', 'ろ', 'って'],
+  };
+  const pastOf = (te) => te.replace(/て$/, 'た').replace(/で$/, 'だ');
+
+  function wordClass(s) {
+    if (!s || s.t === 'kanji' || s.t === 'radical') return null;
+    const pos = (s.pos || []).map((p) => p.toLowerCase());
+    const has = (x) => pos.some((p) => p.includes(x));
+    const r = primaryReading(s);
+    if (/(来る|くる)$/.test(s.c) && r.endsWith('くる') && (has('verb') || !pos.length)) return 'kuru';
+    if (/する$/.test(s.c)) return 'suru';
+    if (has('godan')) return 'godan';
+    if (has('ichidan')) return 'ichidan';
+    if (has('i adjective') || has('い adjective')) return 'iadj';
+    if (has('な adjective') || has('na adjective')) return 'naadj';
+    if (has('suru')) return 'surunoun';
+    if ((!pos.length || has('verb')) && isVerb(s)) {
+      if (r.endsWith('る') && ['i', 'e'].includes(VOWEL[r[r.length - 2]])) return 'ichidan?';
+      return GODAN[r[r.length - 1]] ? 'godan' : null;
+    }
+    return null;
+  }
+
+  /* How the word bends, and why. → { kind, label, explain, note, forms: [{ label, c, r }] } */
+  function inflect(s) {
+    const kind = wordClass(s);
+    if (!kind) return null;
+    const c = s.c, r = primaryReading(s);
+    const forms = [];
+    const both = (label, f) => forms.push({ label, c: f(c, 'c'), r: f(r, 'r') });
+    if (kind === 'godan') {
+      const last = r[r.length - 1], row = GODAN[last];
+      if (!row) return null;
+      const iku = /(行く|いく)$/.test(c) && r.endsWith('いく');
+      const aru = c === 'ある' || c === '有る' || c === '在る';
+      const te = (w) => (iku ? w.slice(0, -1) + 'って' : w.slice(0, -1) + row[4]);
+      both('høflig (ます)', (w) => w.slice(0, -1) + row[1] + 'ます');
+      both('nægtende (ない)', (w) => (aru ? 'ない' : w.slice(0, -1) + row[0] + 'ない'));
+      both('fortid (た)', (w) => pastOf(te(w)));
+      both('て-form', te);
+      both('kan (potentiel)', (w) => w.slice(0, -1) + row[2] + 'る');
+      both('lad os (よう)', (w) => w.slice(0, -1) + row[3] + 'う');
+      const looksIchidan = last === 'る' && ['i', 'e'].includes(VOWEL[r[r.length - 2]]);
+      return {
+        kind, label: 'Godan-verbum (u-verbum)',
+        explain: `Sidste stavelse (${last}) skifter række: ${row.slice(0, 4).join('/')}. て/た-formen følger endelsen: う/つ/る → って, む/ぶ/ぬ → んで, く → いて, ぐ → いで, す → して.`,
+        note: looksIchidan
+          ? `OBS: ${c} ender på -${r.slice(-2)} og ligner et ichidan-verbum, men er godan — en undtagelse ligesom 帰る, 入る, 切る, 知る, 走る. Derfor ${forms[0].c}, ikke ${c.slice(0, -1)}ます.`
+          : (iku ? '行く er den eneste undtagelse: て-formen er 行って (ikke 行いて).' : ''),
+        forms,
+      };
+    }
+    if (kind === 'ichidan' || kind === 'ichidan?') {
+      const st = (w) => w.slice(0, -1);
+      both('høflig (ます)', (w) => st(w) + 'ます');
+      both('nægtende (ない)', (w) => st(w) + 'ない');
+      both('fortid (た)', (w) => st(w) + 'た');
+      both('て-form', (w) => st(w) + 'て');
+      both('kan (potentiel)', (w) => st(w) + 'られる');
+      both('lad os (よう)', (w) => st(w) + 'よう');
+      return {
+        kind: 'ichidan', label: 'Ichidan-verbum (ru-verbum)' + (kind === 'ichidan?' ? ' — formodet' : ''),
+        explain: `Fjern bare る og sæt endelsen på: ${c} → ${forms[0].c}, ${forms[1].c}, ${forms[2].c}. Ichidan-verber ender altid på -iる eller -eる.`,
+        note: '', forms,
+      };
+    }
+    if (kind === 'suru') {
+      const st = (w) => w.slice(0, -2);
+      [['høflig (ます)', 'します'], ['nægtende (ない)', 'しない'], ['fortid (た)', 'した'], ['て-form', 'して'], ['kan (potentiel)', 'できる'], ['lad os (よう)', 'しよう']]
+        .forEach(([l, e]) => both(l, (w) => st(w) + e));
+      return { kind, label: 'する-verbum', explain: 'する er uregelmæssigt: します, しない, した, して — og "kan" hedder できる.', note: '', forms };
+    }
+    if (kind === 'surunoun') {
+      return { kind, label: 'Navneord + する', explain: `${c} er et navneord, men kan blive et verbum med する: ${c}する → ${c}します, ${c}した.`, note: '', forms: [] };
+    }
+    if (kind === 'kuru') {
+      const st = (w, k) => w.slice(0, -2) + (k === 'c' && w.endsWith('来る') ? '来' : '');
+      [['høflig (ます)', 'き', 'ます'], ['nægtende (ない)', 'こ', 'ない'], ['fortid (た)', 'き', 'た'], ['て-form', 'き', 'て'], ['kan (potentiel)', 'こ', 'られる'], ['lad os (よう)', 'こ', 'よう']]
+        .forEach(([l, v, e]) => both(l, (w, k) => st(w, k) + (k === 'c' && w.endsWith('来る') ? '' : v) + e));
+      return { kind, label: 'くる (uregelmæssigt)', explain: '来る skifter vokal i stammen: き(ます), こ(ない), き(た).', note: '', forms };
+    }
+    if (kind === 'iadj') {
+      const ii = /(いい|良い)$/.test(c) && r.endsWith('いい');
+      const st = (w) => (ii ? w.slice(0, -2) + (w === c && c.endsWith('良い') ? '良' : 'よ') : w.slice(0, -1));
+      both('nægtende', (w) => st(w) + 'くない');
+      both('fortid', (w) => st(w) + 'かった');
+      both('て-form', (w) => st(w) + 'くて');
+      both('som adverbium', (w) => st(w) + 'く');
+      both('som navneord (さ)', (w) => st(w) + 'さ');
+      return {
+        kind, label: 'い-adjektiv',
+        explain: 'Det sidste い bøjes: ～くない (ikke), ～かった (var), ～くて (og), ～く (adverbium).',
+        note: ii ? 'いい er uregelmæssig: den bøjes fra よい — よくない, よかった.' : '',
+        forms,
+      };
+    }
+    if (kind === 'naadj') {
+      [['nu', 'だ'], ['nægtende', 'じゃない'], ['fortid', 'だった'], ['foran navneord', 'な'], ['som adverbium', 'に']]
+        .forEach(([l, e]) => both(l, (w) => w + e));
+      return {
+        kind, label: 'な-adjektiv',
+        explain: `Bøjes ikke selv — det er hjælpeordet der bøjes: ${c}だ, ${c}じゃない, ${c}だった, ${c}な + navneord.`,
+        note: /い$/.test(c) ? `OBS: ${c} ender på い, men er et な-adjektiv (som きれい, 有名). Derfor ${c}じゃない, ikke ${c.slice(0, -1)}くない.` : '',
+        forms,
+      };
+    }
+    return null;
+  }
+
   const api = {
-    buildIndex, analyze, aggregate, describe, staticKeys,
+    buildIndex, analyze, aggregate, describe, staticKeys, inflect, wordClass, transitivityPartners, primaryReading, primaryMeaning,
     // exposed for tests
     _: { toHira, kanaOnly, collapseLong, devoice, transitivity, transitivityPartners, readingStyle, readingSlip, whatDidYouMean, meaningKeys, lookalikeKanjiPair, isVerb },
   };

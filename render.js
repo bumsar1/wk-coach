@@ -15,17 +15,27 @@
   .wkc-k-okuri .wkc-label, .wkc-k-kanjionly .wkc-label { background: #eaf6ee; color: #1f7a3e; }
   .wkc-k-read .wkc-label, .wkc-k-onkun .wkc-label, .wkc-k-irregular .wkc-label { background: #fff3e0; color: #9a5a00; }
   .wkc-k-tip .wkc-label { background: #f1ecfd; color: #5b39b5; }
+  .wkc-k-conj .wkc-label { background: #e6f4f4; color: #0f6b6b; }
+  .wkc-k-conj .wkc-rule { border-color: #0f6b6b; margin-bottom: 6px; }
+  .wkc-k-conj .wkc-title { font-size: 15px; margin-top: 8px; }
   .wkc-repeat { font-size: 11px; font-weight: 700; color: #b3261e; background: #fde8e6; padding: 2px 7px; border-radius: 999px; }
   .wkc-title { font-size: 17px; font-weight: 700; margin: 2px 0 4px; }
   .wkc-body { margin: 0 0 6px; color: #2e3445; }
-  .wkc-rows { width: 100%; border-collapse: collapse; margin: 6px 0 8px; }
-  .wkc-rows td { padding: 5px 6px; border-top: 1px solid #eef0f5; vertical-align: top; }
-  .wkc-rows tr:first-child td { border-top: 0; }
-  .wkc-c { font-size: 22px; font-weight: 600; white-space: nowrap; font-family: "Hiragino Mincho ProN", "Hiragino Sans", serif; }
-  .wkc-r { color: #3a4152; white-space: nowrap; }
-  .wkc-m { color: #3a4152; }
+  .wkc-rows { margin: 6px 0 8px; }
+  .wkc-row { display: grid; grid-template-columns: minmax(48px, auto) 1fr; gap: 10px; align-items: start;
+    padding: 6px 0; border-top: 1px solid #eef0f5; }
+  .wkc-row:first-child { border-top: 0; }
+  .wkc-c { font-size: 24px; font-weight: 600; line-height: 1.2; white-space: nowrap; font-family: "Hiragino Mincho ProN", "Hiragino Sans", serif; }
+  .wkc-info { min-width: 0; overflow-wrap: anywhere; }
+  .wkc-r { color: #1f2430; font-family: "Hiragino Sans", sans-serif; }
+  .wkc-m { color: #3a4152; font-weight: 600; }
   .wkc-tag { display: block; font-size: 12px; color: #6a7186; }
   .wkc-ex { display: block; font-size: 12px; color: #6a7186; font-family: "Hiragino Sans", sans-serif; }
+  .wkc-conj { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  .wkc-conj td, .wkc-conj th { padding: 4px 6px; border-top: 1px solid #eef0f5; text-align: left; vertical-align: top; }
+  .wkc-conj th { font-weight: 600; color: #6a7186; font-size: 12px; border-top: 0; }
+  .wkc-conj .jp { font-family: "Hiragino Sans", sans-serif; font-size: 15px; }
+  .wkc-conj .rd { display: block; font-size: 11px; color: #6a7186; }
   .wkc-rule { background: #f6f7fa; border-left: 3px solid #8a93ab; padding: 7px 9px; border-radius: 6px; color: #2e3445; font-size: 13px; }
   .wkc-k-pair .wkc-rule { border-color: #1d4fb8; }
   .wkc-k-look .wkc-rule { border-color: #a3214f; }
@@ -58,16 +68,17 @@
     if (hint.title) box.appendChild(el('div', 'wkc-title', hint.title));
     if (hint.body) box.appendChild(el('p', 'wkc-body', hint.body));
     if (hint.rows && hint.rows.length) {
-      const t = el('table', 'wkc-rows');
+      const t = el('div', 'wkc-rows');
       for (const r of hint.rows) {
-        const tr = el('tr');
-        tr.appendChild(el('td', 'wkc-c', r.c || ''));
-        tr.appendChild(el('td', 'wkc-r', r.r || ''));
-        const m = el('td', 'wkc-m', r.m || '');
-        if (r.tag) m.appendChild(el('span', 'wkc-tag', r.tag));
-        if (r.example) m.appendChild(el('span', 'wkc-ex', r.example));
-        tr.appendChild(m);
-        t.appendChild(tr);
+        const rowEl = el('div', 'wkc-row');
+        rowEl.appendChild(el('div', 'wkc-c', r.c || ''));
+        const info = el('div', 'wkc-info');
+        if (r.m) info.appendChild(el('div', 'wkc-m', r.m));
+        if (r.r) info.appendChild(el('div', 'wkc-r', r.r));
+        if (r.tag) info.appendChild(el('span', 'wkc-tag', r.tag));
+        if (r.example) info.appendChild(el('span', 'wkc-ex', r.example));
+        rowEl.appendChild(info);
+        t.appendChild(rowEl);
       }
       box.appendChild(t);
     }
@@ -77,5 +88,40 @@
     return box;
   }
 
-  root.WKCoachRender = { css, card, el, kindOf };
+  /* list: [{ of, label, explain, note, forms: [{label, c, r}] }] → one card comparing them. */
+  function conjCard(list) {
+    if (!list || !list.length) return null;
+    const box = el('div', 'wkc-card wkc-k-conj');
+    const top = el('div', 'wkc-top');
+    top.appendChild(el('span', 'wkc-label', 'Bøjning'));
+    box.appendChild(top);
+    for (const j of list) {
+      box.appendChild(el('div', 'wkc-title', (j.of ? j.of + ' — ' : '') + j.label));
+      box.appendChild(el('p', 'wkc-body', j.explain));
+      if (j.note) box.appendChild(el('div', 'wkc-rule', j.note));
+    }
+    const withForms = list.filter((j) => j.forms && j.forms.length);
+    if (withForms.length) {
+      const t = el('table', 'wkc-conj');
+      const head = el('tr');
+      head.appendChild(el('th', null, ''));
+      withForms.forEach((j) => head.appendChild(el('th', null, j.of || '')));
+      t.appendChild(head);
+      withForms[0].forms.forEach((f, i) => {
+        const tr = el('tr');
+        tr.appendChild(el('td', null, f.label));
+        for (const j of withForms) {
+          const g = j.forms[i];
+          const td = el('td', 'jp', g ? g.c : '');
+          if (g && g.r && g.r !== g.c) td.appendChild(el('span', 'rd', g.r));
+          tr.appendChild(td);
+        }
+        t.appendChild(tr);
+      });
+      box.appendChild(t);
+    }
+    return box;
+  }
+
+  root.WKCoachRender = { css, card, conjCard, el, kindOf };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

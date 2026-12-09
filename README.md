@@ -16,6 +16,12 @@ på en review, finder den ud af **hvad du forvekslede det med** og viser reglen:
 
 Hver fejl gemmes. Bliver du ved med at ramme det samme, står der "3. gang" på
 kortet, og mønstret kommer op på oversigtssiden (klik på ikonet).
+
+- **Forsiden på WaniKani** viser en "Husk før du starter"-liste med det du
+  fejlede senest (sidste 14 dage). Kan skjules resten af dagen.
+- **Oversigten** har dine seneste fejl øverst. Klik på et ord for at se det
+  rigtige svar, dine forkerte svar, hvorfor, og hvordan ordet bøjes (godan /
+  ichidan / する / い- og な-adjektiver, med parret side om side).
 Med dit API-token bruger oversigten også hele din fejl-historik fra WaniKani.
 
 ## Installér

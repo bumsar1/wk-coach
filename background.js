@@ -5,7 +5,7 @@ const API = 'https://api.wanikani.com/v2';
 const MAX_LOG = 5000;
 const SUBJECTS_MAX_AGE = 7 * 24 * 3600e3;
 const STATS_MAX_AGE = 30 * 60e3;
-const DEFAULT_SETTINGS = { showLive: true, minRepeat: 2 };
+const DEFAULT_SETTINGS = { showLive: true, minRepeat: 2, briefing: true };
 
 let indexPromise = null;
 let syncing = null;
@@ -126,7 +126,66 @@ async function onAnswer(msg) {
   await store.set({ log });
   const repeats = {};
   for (const k of res.keys) repeats[k] = log.reduce((n, e) => n + ((e.keys || []).includes(k) ? 1 : 0), 0);
-  return { hints: res.hints, repeats, haveData: idx.size > 0, showLive: cfg.showLive };
+  return { hints: res.hints, repeats, haveData: idx.size > 0, showLive: cfg.showLive, subjectId: idx.byId.has(subject.id) ? subject.id : null };
+}
+
+
+// The latest failures, one entry per item (newest first).
+function recentItems(log, idx, limit) {
+  const byItem = new Map();
+  for (let i = log.length - 1; i >= 0; i--) {
+    const e = log[i];
+    const k = e.id != null ? e.id : e.c;
+    let it = byItem.get(k);
+    if (!it) {
+      if (byItem.size >= limit) continue;
+      const s = idx.byId.get(e.id);
+      it = {
+        id: e.id, c: e.c, t: e.t, ts: e.ts, q: e.q, a: e.a, n: 0, keys: new Set(),
+        reading: s ? WKCoach.primaryReading(s) : '', meaning: s ? WKCoach.primaryMeaning(s) : '',
+      };
+      byItem.set(k, it);
+    }
+    it.n++;
+    (e.keys || []).forEach((key) => it.keys.add(key));
+  }
+  return [...byItem.values()].map((it) => {
+    const keys = [...it.keys];
+    const top = keys.map((k) => WKCoach.describe(k, idx)).find(Boolean);
+    return Object.assign(it, { keys, top: top ? { label: top.label, title: top.title, rule: top.rule } : null });
+  });
+}
+
+async function itemDetail(id) {
+  const [idx, { log = [], stats = [] }] = await Promise.all([loadIndex(), store.get(['log', 'stats'])]);
+  const s = idx.byId.get(id);
+  if (!s) return { ok: false, error: 'Kender ikke det emne endnu — tryk "Opdater fra WaniKani".' };
+  const entries = log.filter((e) => e.id === id).reverse();
+  const hints = [];
+  const seen = new Set();
+  const addHints = (list) => list.forEach((h) => { if (!seen.has(h.key)) { seen.add(h.key); hints.push(h); } });
+  for (const e of entries.slice(0, 5)) addHints(WKCoach.analyze({ subject: s, questionType: e.q, answer: e.a }, idx).hints);
+  for (const key of WKCoach.staticKeys(s, idx)) { const d = WKCoach.describe(key, idx); if (d) addHints([Object.assign({ key }, d)]); }
+  const partners = WKCoach.transitivityPartners(s, idx);
+  const conj = [WKCoach.inflect(s), ...partners.map((p) => WKCoach.inflect(p) && Object.assign(WKCoach.inflect(p), { of: p.c }))]
+    .filter(Boolean);
+  if (conj[0] && !conj[0].of) conj[0].of = s.c;
+  const st = stats.find((x) => x.id === id) || null;
+  return {
+    ok: true,
+    subject: { id: s.id, c: s.c, t: s.t, lv: s.lv, m: s.m, pm: s.pm, r: s.r, pos: s.pos },
+    entries: entries.map((e) => ({ ts: e.ts, q: e.q, a: e.a })),
+    hints, conj, stat: st,
+  };
+}
+
+// What to keep in mind before starting reviews: recent mix-ups (last 14 days).
+async function briefing() {
+  const [idx, cfg, { log = [] }] = await Promise.all([loadIndex(), settings(), store.get('log')]);
+  if (!cfg.briefing) return { items: [] };
+  const since = Date.now() - 14 * 24 * 3600e3;
+  const items = recentItems(log.filter((e) => e.ts >= since), idx, 6);
+  return { items, hiddenOn: cfg.briefingHiddenOn || null };
 }
 
 // ───────────────────────── overview ─────────────────────────
@@ -145,10 +204,7 @@ async function overview() {
   }
   const counts = {};
   for (const e of log) for (const k of e.keys || []) { const kind = k.split(':')[0]; counts[kind] = (counts[kind] || 0) + 1; }
-  const recent = log.slice(-60).reverse().map((e) => {
-    const s = idx.byId.get(e.id);
-    return Object.assign({}, e, { r: s ? (s.r.find((r) => r.p) || s.r[0] || {}).r : '', m: s ? s.pm : '' });
-  });
+  const recent = recentItems(log, idx, 60);
   return {
     patterns, recent, counts, settings: cfg,
     status: {
@@ -164,6 +220,8 @@ async function overview() {
 const handlers = {
   answer: (m) => onAnswer(m.answer),
   overview: () => overview(),
+  item: (m) => itemDetail(m.id),
+  briefing: () => briefing(),
   async sync(m) {
     try { await sync({ force: !!m.force }); await store.set({ lastError: null }); return { ok: true }; }
     catch (err) { await store.set({ lastError: err.message }); return { ok: false, error: err.message }; }
@@ -185,7 +243,10 @@ const handlers = {
     return { ok: true };
   },
   async clearLog() { await store.set({ log: [] }); return { ok: true }; },
-  async openOverview() { await chrome.tabs.create({ url: chrome.runtime.getURL('overview.html') }); return { ok: true }; },
+  async openOverview(m) {
+    await chrome.tabs.create({ url: chrome.runtime.getURL('overview.html') + (m && m.id != null ? '#item=' + m.id : '') });
+    return { ok: true };
+  },
 };
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {

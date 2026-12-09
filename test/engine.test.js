@@ -104,3 +104,20 @@ for (const s of subjects) for (const p of E._.transitivityPartners(s, idx)) seen
 console.log('\nverb pairs found without parts-of-speech data:', seen.size);
 
 console.log('\nall assertions passed');
+
+// Conjugation.
+const conj = (c, pos) => { const s = by(c, 'vocabulary'); if (pos) s.pos = pos; return E.inflect(s); };
+let j = conj('交じる', ['intransitive verb', 'godan verb']);
+console.log('\n交じる:', j.label, j.forms.map((f) => f.c).join(' '), '\n  ', j.note);
+assert.strictEqual(j.forms[0].c, '交じります');
+assert(j.note.includes('godan'));
+j = conj('交ぜる', ['transitive verb', 'ichidan verb']);
+console.log('交ぜる:', j.label, j.forms.map((f) => f.c).join(' '));
+assert.strictEqual(j.forms[0].c, '交ぜます');
+j = conj('行く', ['godan verb']);
+assert.strictEqual(j.forms[3].c, '行って');
+j = conj('話す', ['godan verb']);
+assert.strictEqual(j.forms[2].c, '話した');
+j = conj('高い', ['i adjective']);
+assert.strictEqual(j.forms[1].c, '高かった');
+console.log('conjugation ok');

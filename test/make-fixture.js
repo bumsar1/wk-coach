@@ -8,9 +8,9 @@ const subjects = raw.map((x) => ({
 }));
 const by = (c, t) => subjects.find((s) => s.c === c && s.t === t);
 const P = (c, t, f) => Object.assign(by(c, t), f);
-P('交じる', 'vocabulary', { pos: ['intransitive verb'] }); P('交ぜる', 'vocabulary', { pos: ['transitive verb'] });
+P('交じる', 'vocabulary', { pos: ['intransitive verb', 'godan verb'] }); P('交ぜる', 'vocabulary', { pos: ['transitive verb', 'ichidan verb'] });
 P('交わる', 'vocabulary', { pos: ['intransitive verb'] });
-P('開く', 'vocabulary', { pos: ['intransitive verb'] }); P('開ける', 'vocabulary', { pos: ['transitive verb'] });
+P('開く', 'vocabulary', { pos: ['intransitive verb', 'godan verb'] }); P('開ける', 'vocabulary', { pos: ['transitive verb', 'ichidan verb'] });
 P('交', 'kanji', { r: [{ r: 'こう', p: true, k: 'onyomi' }, { r: 'まじ', p: false, k: 'kunyomi' }, { r: 'ま', p: false, k: 'kunyomi' }] });
 P('学', 'kanji', { r: [{ r: 'がく', p: true, k: 'onyomi' }] }); P('校', 'kanji', { r: [{ r: 'こう', p: true, k: 'onyomi' }] });
 P('今', 'kanji', { r: [{ r: 'こん', p: true, k: 'onyomi' }, { r: 'いま', p: false, k: 'kunyomi' }] });

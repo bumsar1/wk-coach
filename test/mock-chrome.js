@@ -3,7 +3,7 @@
 // (except subjects/stats, which come from test/fixture).
 (() => {
   const base = document.currentScript.src.replace(/test\/mock-chrome\.js.*$/, '');
-  const load = (f) => { const x = new XMLHttpRequest(); x.open('GET', base + 'test/fixture/' + f, false); x.send(); return JSON.parse(x.responseText); };
+  const load = (f) => { const x = new XMLHttpRequest(); x.open('GET', base + 'test/fixture/' + f + '?' + Date.now(), false); x.send(); return JSON.parse(x.responseText); };
   const saved = JSON.parse(localStorage.wkcMock || '{}');
   const now = Date.now();
   const data = Object.assign({ token: 'test-token', user: { name: 'test', level: 12 }, subjectsAt: now, statsAt: now }, saved,

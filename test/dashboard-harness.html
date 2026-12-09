@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8"><title>Fake WaniKani dashboard</title>
+<style>body{margin:0;font:15px -apple-system,sans-serif;background:#f4f4f4}.bar{background:#fff;padding:18px 28px;font-weight:700;border-bottom:1px solid #ddd}.big{margin:40px auto;max-width:700px;display:flex;gap:16px}.big div{flex:1;padding:40px;border-radius:12px;color:#fff;font-size:22px;font-weight:700}</style>
+<script src="mock-chrome.js?v=3"></script>
+<script src="../engine.js?v=3"></script>
+<script src="../background.js?v=3"></script>
+<script>history.replaceState(null, '', '/dashboard');</script>
+</head><body>
+<div class="bar">WaniKani (falsk forside)</div>
+<div class="big"><div style="background:#ff00aa">Lessons 12</div><div style="background:#00aaff">Reviews 87</div></div>
+<script src="../render.js?v=3"></script>
+<script src="../content.js?v=3"></script>
+</body></html>

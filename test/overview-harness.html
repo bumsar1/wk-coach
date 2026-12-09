@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><script>
-const x = new XMLHttpRequest(); x.open('GET', '../overview.html', false); x.send();
+// Cache-busting on every file so edits show up on reload.
+const v = '?v=' + Date.now();
+const x = new XMLHttpRequest(); x.open('GET', '../overview.html' + v, false); x.send();
 document.open();
-document.write(x.responseText.replace('<head>', '<head><base href="../"><script src="test/mock-chrome.js"><\/script><script src="engine.js"><\/script><script src="background.js"><\/script>'));
+document.write(x.responseText
+  .replace(/(src|href)="([^"#:]+\.(js|css))"/g, '$1="$2' + v + '"')
+  .replace('<head>', '<head><base href="../"><script src="test/mock-chrome.js' + v + '"><\/script><script src="engine.js' + v + '"><\/script><script src="background.js' + v + '"><\/script>'));
 document.close();
 </script></head><body></body></html>

@@ -64,6 +64,13 @@
       more.addEventListener('click', () => { hints.slice(2).forEach(addCard); more.remove(); });
       wrap.appendChild(more);
     }
+    if (res.subjectId != null) {
+      const f = R.el('div', 'foot');
+      const a = R.el('a', null, 'Se hele forklaringen og bøjningen →');
+      a.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'openOverview', id: res.subjectId }));
+      f.appendChild(a);
+      wrap.appendChild(f);
+    }
     if (!res.haveData) {
       const f = R.el('div', 'foot', 'Tilføj dit WaniKani API-token for at se par og kanji der ligner hinanden. ');
       const a = R.el('a', null, 'Åbn oversigten');
@@ -78,6 +85,77 @@
     clearInterval(watchTimer);
     watchTimer = setInterval(() => { if (headerChars() && headerChars() !== shownFor) hide(); }, 400);
   }
+
+
+  // ── "Husk" list on the dashboard, before starting reviews ──
+  const today = () => new Date().toISOString().slice(0, 10);
+  const onDashboard = () => /^\/(dashboard)?\/?$/.test(location.pathname);
+
+  async function maybeBriefing() {
+    if (!onDashboard()) { if (shadow && shadow.querySelector('.brief')) hide(); return; }
+    let res;
+    try { res = await chrome.runtime.sendMessage({ type: 'briefing' }); } catch (e) { return; }
+    if (!res || !res.items || !res.items.length || res.hiddenOn === today()) return;
+    ensureHost();
+    shadow.innerHTML = '';
+    const style = document.createElement('style');
+    style.textContent = R.css + `
+      .brief { width: 360px; max-height: 75vh; overflow: auto; background: #fff; border-radius: 14px;
+        box-shadow: 0 12px 40px rgba(15,20,35,.28), 0 0 0 1px rgba(15,20,35,.08); animation: in .2s ease-out;
+        font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; color: #1f2430; }
+      @keyframes in { from { transform: translateY(8px); opacity: 0 } }
+      .head { display:flex; align-items:center; justify-content:space-between; padding: 12px 14px 4px; }
+      .head b { font-size: 15px; }
+      .head button { all: unset; cursor: pointer; padding: 2px 6px; border-radius: 6px; color:#6a7186; font-size: 14px; }
+      .head button:hover { background:#eef0f5; }
+      .sub { padding: 0 14px 6px; font-size: 12px; color: #6a7186; }
+      .it { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; gap: 10px; width: 100%;
+        padding: 9px 14px; border-top: 1px solid #eef0f5; cursor: pointer; }
+      .it:hover { background: #f6f7fa; }
+      .jp { font: 600 24px/1.2 "Hiragino Mincho ProN", "Hiragino Sans", serif; white-space: nowrap; }
+      .txt { min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+      .txt s { color: #b3261e; }
+      .why { color: #6a7186; font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .n { color: #b3261e; font-weight: 700; font-size: 11px; margin-left: 4px; }
+      .foot { display:flex; justify-content: space-between; padding: 8px 14px 12px; border-top: 1px solid #eef0f5; font-size: 12px; }
+      .foot a { color:#1d4fb8; cursor:pointer; }`;
+    shadow.appendChild(style);
+    const box = R.el('div', 'brief');
+    const head = R.el('div', 'head');
+    head.appendChild(R.el('b', null, 'Husk før du starter'));
+    const x = R.el('button', null, '✕');
+    x.title = 'Luk';
+    x.addEventListener('click', hide);
+    head.appendChild(x);
+    box.appendChild(head);
+    box.appendChild(R.el('div', 'sub', 'Det du fejlede senest. Klik for forklaringen.'));
+    for (const it of res.items) {
+      const row = R.el('button', 'it');
+      row.appendChild(R.el('span', 'jp', it.c || '?'));
+      const t = R.el('div', 'txt');
+      const l1 = R.el('div');
+      l1.appendChild(R.el('s', null, it.a || '—'));
+      l1.append(' → ' + (it.q === 'reading' ? it.reading : it.meaning));
+      if (it.n > 1) l1.appendChild(R.el('span', 'n', it.n + '×'));
+      t.appendChild(l1);
+      if (it.top) t.appendChild(R.el('div', 'why', it.top.title + (it.top.rule ? ' — ' + it.top.rule.split('. ')[0] + '.' : '')));
+      row.appendChild(t);
+      if (it.id != null) row.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'openOverview', id: it.id }));
+      box.appendChild(row);
+    }
+    const foot = R.el('div', 'foot');
+    const all = R.el('a', null, 'Åbn oversigten');
+    all.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'openOverview' }));
+    const later = R.el('a', null, 'Skjul resten af dagen');
+    later.addEventListener('click', () => { chrome.runtime.sendMessage({ type: 'setSettings', settings: { briefingHiddenOn: today() } }); hide(); });
+    foot.appendChild(all); foot.appendChild(later);
+    box.appendChild(foot);
+    shadow.appendChild(box);
+  }
+
+  // WaniKani navigates with Turbo, so the page doesn't reload between dashboard and reviews.
+  document.addEventListener('turbo:load', maybeBriefing);
+  maybeBriefing();
 
   window.addEventListener('message', async (e) => {
     if (e.source !== window || !e.data || e.data.source !== TAG) return;
