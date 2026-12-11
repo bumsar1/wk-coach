@@ -7,9 +7,11 @@ const MAX_LOG = 5000;
 const SUBJECTS_MAX_AGE = 7 * 24 * 3600e3;
 const STATS_MAX_AGE = 30 * 60e3;
 const DEFAULT_SETTINGS = { showLive: true, minRepeat: 2, briefing: true, preview: true, lang: 'en',
-  theme: 'light', wkDark: true, breakEnabled: false, breakInline: true, breakEvery: 60, breakCount: '5-10', breakMode: 'all', breakSites: '' };
+  theme: 'light', wkDark: true, breakEnabled: false, breakInline: true, breakEvery: 60, breakCount: '5-10', breakMode: 'all', breakSites: '',
+  workMode: false, workFrom: '08:00', workTo: '16:00', workWeekdays: true };
 
 let indexPromise = null;
+let settingsLock = Promise.resolve();
 let syncing = null;
 
 const store = {
@@ -391,6 +393,17 @@ async function reviewsAvailable(token) {
   return n;
 }
 
+// ── Working mode: no review breaks during working hours (e.g. 08–16, Monday to Friday) ──
+const atTime = (base, hhmm) => { const [h, m] = String(hhmm || '').split(':').map(Number); const d = new Date(base); d.setHours(h || 0, m || 0, 0, 0); return d.getTime(); };
+// Returns when today's working time ends if we are inside it now, otherwise null.
+function workUntil(cfg, now = Date.now()) {
+  if (!cfg.workMode) return null;
+  const day = new Date(now).getDay();
+  if (cfg.workWeekdays !== false && (day === 0 || day === 6)) return null;
+  const from = atTime(now, cfg.workFrom || '08:00'), to = atTime(now, cfg.workTo || '16:00');
+  return now >= from && now < to ? to : null;
+}
+
 const gateCheck = (m) => locked(async () => {
   const cfg = await settings();
   if (!cfg.breakEnabled) return { block: false };
@@ -399,6 +412,12 @@ const gateCheck = (m) => locked(async () => {
   let { gate, token } = await store.get(['gate', 'token']);
   if (!token) return { block: false };
   gate = gate || {};
+  // At work: no break (not even one already going). The next one comes a while after work ends.
+  const until = gate.forced ? null : workUntil(cfg);
+  if (until) {
+    if (gate.active || !gate.dueAt || gate.dueAt < until) await store.set({ gate: { dueAt: until + Math.round(Math.random() * (Number(cfg.breakEvery) || 60) * 60e3) } });
+    return { block: false };
+  }
   if (gate.active) return { block: true, need: gate.need, done: gate.done.length };
   if (!gate.dueAt) { await store.set({ gate: { dueAt: nextDue(cfg) } }); return { block: false }; }
   if (Date.now() < gate.dueAt) return { block: false, finished: !!(gate.finished && Date.now() - gate.finished.at < 15000) };
@@ -407,7 +426,7 @@ const gateCheck = (m) => locked(async () => {
   // Nothing to review: don't block, look again in 15 minutes.
   if (!avail) { await store.set({ gate: { dueAt: Date.now() + 15 * 60e3 } }); return { block: false }; }
   const [lo, hi] = String(cfg.breakCount || '5-10').split('-').map(Number);
-  gate = { active: true, need: Math.min(randInt(lo, hi || lo), avail), done: [], startedAt: Date.now() };
+  gate = { active: true, need: Math.min(randInt(lo, hi || lo), avail), done: [], startedAt: Date.now(), forced: !!gate.forced };
   await store.set({ gate });
   return { block: true, need: gate.need, done: 0 };
 });
@@ -655,13 +674,13 @@ const handlers = {
     await locked(async () => store.set({ gate: { dueAt: nextDue(await settings()), skipped: Date.now() } }));
     return { ok: true };
   },
-  async breakNow() { await locked(() => store.set({ gate: { dueAt: Date.now() - 1 } })); await syncGateScript(); return { ok: true }; },
+  async breakNow() { await locked(() => store.set({ gate: { dueAt: Date.now() - 1, forced: true } })); await syncGateScript(); return { ok: true }; },
   async gateState() {
     const { gate } = await store.get('gate');
     const has = chrome.permissions ? await chrome.permissions.contains({ origins: GATE_ORIGINS }) : true;
     let { writeProbe: w, token } = await store.get(['writeProbe', 'token']);
     if (token && (!w || w.key !== token.slice(-6))) { try { await canSubmit(token); } catch (e) {} ({ writeProbe: w } = await store.get('writeProbe')); }
-    return { gate: gate || {}, permission: has, canSubmit: w && token && w.key === token.slice(-6) ? w.ok : null };
+    return { gate: gate || {}, permission: has, workUntil: workUntil(await settings()), canSubmit: w && token && w.key === token.slice(-6) ? w.ok : null };
   },
   checkUpdate: (m) => checkUpdate(!!(m && m.force)),
   // The Mac helper ("Install updater (Mac).command") can fetch the new version into the folder.
@@ -704,9 +723,12 @@ const handlers = {
     return { ok: true };
   },
   async setSettings(m) {
-    const cur = await settings();
-    const next = Object.assign(cur, m.settings || {});
-    await store.set({ settings: next });
+    // One at a time: two changes at once would each start from the old settings and one would be lost.
+    const next = await (settingsLock = settingsLock.then(async () => {
+      const merged = Object.assign(await settings(), m.settings || {});
+      await store.set({ settings: merged });
+      return merged;
+    }, () => {}));
     if (m.settings && 'breakEnabled' in m.settings) {
       await locked(() => store.set({ gate: next.breakEnabled ? { dueAt: nextDue(next) } : {} }));
       await syncGateScript();

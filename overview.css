@@ -295,3 +295,7 @@ html.dark .srs-burned { background: #5a5a66; }
   .racegrid > .bands { grid-column: 1 / -1; } .racegrid > div:empty { display: none; }
   .strip, .shelfrow { grid-template-columns: 1fr; } .strip .weeks { grid-column: 1; } .shelfrow .nm { padding-bottom: 0; }
 }
+
+.work-times { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.work-times input[type=time] { font: inherit; padding: 4px 6px; border: 2px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+.break-opts .inline-box .work-times .check.inline { margin: 0 0 0 8px; font-size: 13px; color: var(--body); }

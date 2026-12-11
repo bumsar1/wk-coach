@@ -43,6 +43,9 @@ What it does:
   read aloud with WaniKani's own recordings), and they are
   sent to WaniKani as real reviews. With a read-only token it sends you to
   WaniKani instead.
+  **Working mode** turns them off during working hours (08–16 Monday to
+  Friday by default; the times and weekdays can be changed). A break already
+  going is dropped when work starts, and the next one comes a while after.
 
 - **Badge**: the number of reviews waiting sits on the toolbar icon. It is
   checked every 15 minutes, just after each hour (when WaniKani releases

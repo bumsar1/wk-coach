@@ -99,6 +99,11 @@
         <label class="wide"><span id="breakSitesLabel"></span>
           <textarea id="breakSites" rows="3" spellcheck="false"></textarea></label>
         <div class="wide inline-box">
+          <label class="check"><input type="checkbox" id="workMode"> <span data-t="optWork"></span></label>
+          <p class="small muted work-times"><span data-t="workFrom"></span> <input type="time" id="workFrom"> <span data-t="workTo"></span> <input type="time" id="workTo">
+            <label class="check inline"><input type="checkbox" id="workWeekdays"> <span data-t="workWeekdays"></span></label></p>
+        </div>
+        <div class="wide inline-box">
           <label class="check"><input type="checkbox" id="breakInline"> <span data-t="optInline"></span></label>
           <p class="small muted" id="inlineState"></p>
         </div>

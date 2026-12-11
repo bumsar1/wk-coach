@@ -254,6 +254,10 @@
   async function renderBreak() {
     const s = data.settings;
     $('breakEnabled').checked = !!s.breakEnabled;
+    $('workMode').checked = !!s.workMode;
+    $('workFrom').value = s.workFrom || '08:00';
+    $('workTo').value = s.workTo || '16:00';
+    $('workWeekdays').checked = s.workWeekdays !== false;
     $('breakEvery').value = String(s.breakEvery);
     $('breakCount').value = s.breakCount;
     $('breakMode').value = s.breakMode;
@@ -271,7 +275,8 @@
     inl.classList.toggle('ok', !!(st && st.canSubmit === true));
     inl.innerHTML = s.breakInline === false ? '' : T(!st || st.canSubmit == null ? 'inlineUnknown' : st.canSubmit ? 'inlineOk' : 'inlineNeedsToken');
     let next = '';
-    if (s.breakEnabled && g.active) next = T('breakActive', { d: g.done.length, n: g.need });
+    if (s.breakEnabled && g.active && (g.forced || !st.workUntil)) next = T('breakActive', { d: g.done.length, n: g.need });
+    else if (s.breakEnabled && st.workUntil) next = T('workNow', { t: new Date(st.workUntil).toLocaleTimeString(WKL.lang === 'da' ? 'da-DK' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) });
     else if (s.breakEnabled && g.dueAt) next = g.dueAt <= Date.now() ? T('breakTried') : T('breakNext', { t: dur(g.dueAt - Date.now()) });
     $('breakNext').textContent = next;
   }
@@ -288,6 +293,10 @@
     }
     await saveBreak({ breakEnabled: on });
   });
+  $('workMode').addEventListener('change', (e) => saveBreak({ workMode: e.target.checked }));
+  $('workFrom').addEventListener('change', (e) => saveBreak({ workFrom: e.target.value || '08:00' }));
+  $('workTo').addEventListener('change', (e) => saveBreak({ workTo: e.target.value || '16:00' }));
+  $('workWeekdays').addEventListener('change', (e) => saveBreak({ workWeekdays: e.target.checked }));
   $('breakEvery').addEventListener('change', (e) => saveBreak({ breakEvery: Number(e.target.value) }));
   $('breakInline').addEventListener('change', (e) => saveBreak({ breakInline: e.target.checked }));
   $('breakCount').addEventListener('change', (e) => saveBreak({ breakCount: e.target.value }));

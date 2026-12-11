@@ -65,6 +65,8 @@
     $('briefing').checked = cfg.briefing !== false;
     $('wkDark').checked = cfg.wkDark !== false;
     $('breakEnabled').checked = !!cfg.breakEnabled;
+    $('workMode').checked = !!cfg.workMode;
+    $('workLabel').textContent = T('popWork', { a: cfg.workFrom || '08:00', b: cfg.workTo || '16:00' });
   }
   const save = (s) => { Object.assign(cfg, s); return send({ type: 'setSettings', settings: s }); };
 
@@ -154,7 +156,7 @@
 
   $('theme').addEventListener('change', async (e) => { await save({ theme: e.target.value }); applyTheme(); });
   $('lang').addEventListener('change', async (e) => { await save({ lang: e.target.value }); WKL.set(e.target.value); applyStatic(); renderSettings(); renderFriends(); loadCounts(); });
-  for (const id of ['showLive', 'preview', 'briefing', 'wkDark']) $(id).addEventListener('change', (e) => save({ [id]: e.target.checked }));
+  for (const id of ['showLive', 'preview', 'briefing', 'wkDark', 'workMode']) $(id).addEventListener('change', (e) => save({ [id]: e.target.checked }));
   $('breakEnabled').addEventListener('change', async (e) => {
     const on = e.target.checked;
     if (on && chrome.permissions) {
